@@ -2678,3 +2678,49 @@ body::after {
   }
   .alm-focus .alm-module__art { margin: 0 -14px; height: 112px; }
 }
+
+
+/* ---------- Breathing room for labels and card copy ---------- */
+.alm-index button {
+  padding-left: 22px !important;
+  padding-right: 22px !important;
+}
+.alm-index button:first-child {
+  padding-left: 22px !important;
+}
+.alm-module {
+  --card-pad: 22px;
+  padding-left: var(--card-pad) !important;
+  padding-right: var(--card-pad) !important;
+  padding-bottom: 18px !important;
+}
+.alm-module__art {
+  margin-left: calc(var(--card-pad) * -1) !important;
+  margin-right: calc(var(--card-pad) * -1) !important;
+}
+.alm-focus {
+  padding-left: var(--card-pad) !important;
+  padding-right: var(--card-pad) !important;
+}
+.alm-module__head {
+  padding-top: 2px;
+}
+.alm-module__foot {
+  padding-top: 2px;
+}
+@media (max-width: 720px) {
+  .alm-index button,
+  .alm-index button:first-child,
+  .alm-index button:nth-child(2n) {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  .alm-module,
+  .alm-focus {
+    --card-pad: 16px;
+  }
+  .alm-module__art {
+    margin-left: -16px !important;
+    margin-right: -16px !important;
+  }
+}
