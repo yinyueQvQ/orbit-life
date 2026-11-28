@@ -538,17 +538,12 @@ body::after {
   color: var(--alm-ink-3);
 }
 .alm-page {
-  animation: alm-rise 0.56s ease both;
+  animation: alm-rise 0.45s ease both;
+  transform: none !important;
 }
 @keyframes alm-rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .alm-footer {
@@ -1468,13 +1463,31 @@ body::after {
   border-radius: 2px !important;
 }
 .v2-app .v2-dialog-overlay {
-  background: rgba(17, 21, 26, 0.45) !important;
-  backdrop-filter: blur(3px) !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 130 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  background: rgba(2, 5, 12, 0.72) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
 }
 .v2-app .v2-dialog {
+  width: min(100%, 560px) !important;
+  max-height: calc(100dvh - 32px) !important;
+  overflow-y: auto !important;
+  margin: 0 !important;
+  padding: 24px !important;
   border-top: 3px solid var(--alm-copper) !important;
   border-radius: 2px !important;
-  box-shadow: var(--alm-shadow) !important;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .55) !important;
 }
 .v2-app .v2-footer {
   border-color: var(--alm-rule) !important;
@@ -2503,4 +2516,112 @@ body::after {
 
 @media (max-width: 720px) {
   .sky-plate svg { max-width: 230px !important; }
+}
+
+
+@media (max-width: 720px) {
+  .alm-content { padding: 24px 16px 112px; }
+  .alm-page-heading { margin-bottom: 24px; padding-bottom: 14px; }
+  .alm-page-heading p { margin-top: 7px; line-height: 1.8; }
+  .alm-module { padding: 24px 0 26px; }
+  .alm-habit { padding: 12px 0; row-gap: 8px; }
+  .alm-index button { padding: 16px 14px 17px; }
+  .alm-index button:nth-child(2n) { padding-left: 16px; }
+  .v2-app .v2-dialog { padding: 20px !important; max-height: calc(100dvh - 24px) !important; }
+  .v2-app .v2-dialog-overlay { padding: 12px !important; }
+  .v2-app .v2-form { gap: 18px; }
+  .v2-app .v2-form-grid { gap: 14px; }
+}
+
+
+/* ---------- Night content readability on phones ---------- */
+:root[data-theme="night"] .v2-app .v2-search,
+:root[data-theme="night"] .v2-app .v2-toolbar,
+:root[data-theme="night"] .v2-app .v2-filter-chips button,
+:root[data-theme="night"] .v2-app .v2-tabs {
+  background: rgba(4, 9, 18, .62) !important;
+  border-color: rgba(205, 218, 255, .16) !important;
+  color: var(--alm-ink-2) !important;
+}
+:root[data-theme="night"] .v2-app .v2-search input { color: var(--alm-ink) !important; }
+:root[data-theme="night"] .v2-app .v2-search input::placeholder { color: var(--alm-ink-3) !important; }
+:root[data-theme="night"] .v2-app .v2-habit-card {
+  background: rgba(4, 9, 18, .78) !important;
+  border: 1px solid rgba(205, 218, 255, .13) !important;
+  padding: 16px !important;
+  margin-bottom: 10px;
+  border-radius: 2px !important;
+}
+:root[data-theme="night"] .v2-app .v2-habit-card:last-child { border-bottom: 1px solid rgba(205, 218, 255, .13) !important; }
+:root[data-theme="night"] .v2-app .habit-week span {
+  background: rgba(255, 255, 255, .045) !important;
+  color: var(--alm-ink-3) !important;
+  border: 1px solid rgba(205, 218, 255, .1);
+}
+:root[data-theme="night"] .v2-app .habit-week span[data-active="true"] {
+  background: rgba(211, 164, 108, .16) !important;
+  color: var(--alm-copper) !important;
+}
+:root[data-theme="night"] .v2-app .habit-card-actions .v2-icon { color: var(--alm-ink-3) !important; }
+:root[data-theme="night"] .v2-app .habit-card-actions .v2-icon:hover { color: var(--alm-copper) !important; }
+:root[data-theme="night"] .v2-app .v2-habit-card h3,
+:root[data-theme="night"] .v2-app .v2-habit-card p { color: var(--alm-ink) !important; }
+:root[data-theme="night"] .v2-app .v2-habit-card p { color: var(--alm-ink-2) !important; }
+:root[data-theme="night"] .v2-app .v2-record,
+:root[data-theme="night"] .v2-app .journal-entry,
+:root[data-theme="night"] .v2-app .planner .panel,
+:root[data-theme="night"] .v2-app .planner .goal-card,
+:root[data-theme="night"] .v2-app .planner .saving-goal,
+:root[data-theme="night"] .v2-app .v2-calendar-day,
+:root[data-theme="night"] .v2-app .chat-panel,
+:root[data-theme="night"] .v2-app .account-summary,
+:root[data-theme="night"] .v2-app .document-import,
+:root[data-theme="night"] .v2-app .document-preview,
+:root[data-theme="night"] .v2-app .daily-plan {
+  background: rgba(4, 9, 18, .76) !important;
+  border-color: rgba(205, 218, 255, .14) !important;
+}
+
+@media (max-width: 720px) {
+  .v2-app .v2-habit-grid { gap: 0 !important; }
+  .v2-app .v2-habit-card { margin-bottom: 10px; }
+  .v2-app .v2-toolbar { gap: 10px; margin-bottom: 14px; }
+  .v2-app .v2-toolbar .v2-primary { min-height: 44px; }
+  .v2-app .v2-search { min-height: 48px; }
+  .v2-app .v2-filter-chips { gap: 8px; margin-bottom: 14px; }
+  .v2-app .v2-filter-chips button { min-height: 36px; padding: 0 14px; }
+  .alm-mobile-nav { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+}
+
+
+@media (max-width: 720px) {
+  .v2-app .v2-toolbar {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    margin: 0 0 14px !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
+  .v2-app .v2-toolbar .v2-search {
+    flex: 1 1 190px !important;
+    min-width: 0 !important;
+    width: auto !important;
+    height: 46px !important;
+    margin: 0 !important;
+  }
+  .v2-app .v2-toolbar .v2-primary,
+  .v2-app .v2-toolbar .v2-secondary {
+    flex: 0 0 auto !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    margin: 0 !important;
+    padding: 0 13px !important;
+  }
+  .v2-app .v2-toolbar .v2-month-switch { flex: 1 1 100%; }
+  .v2-app .v2-section-heading { margin-top: 18px !important; margin-bottom: 12px !important; }
+  .v2-app .v2-tabs { width: 100%; }
+  .v2-app .v2-tabs > button { min-height: 38px; }
 }
