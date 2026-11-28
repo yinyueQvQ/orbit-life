@@ -30,7 +30,6 @@ function gaussian() {
 
 export default function NightSky() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const photoRef = useRef<HTMLDivElement>(null);
   const starsRef = useRef<Star[]>([]);
   const pointer = useRef({ x: 0, y: 0 });
   const raf = useRef(0);
@@ -61,9 +60,10 @@ export default function NightSky() {
     let dpr = 1;
     let last = performance.now();
     let nextShooting = 2200 + Math.random() * 3000;
+    const nebula = document.createElement("canvas");
 
     const makeStars = () => {
-      const count = Math.min(900, Math.max(520, Math.round((width * height) / 2600)));
+      const count = Math.min(1300, Math.max(820, Math.round((width * height) / 1900)));
       const band = width < 720 ? 14 : 22;
       const list: Star[] = [];
       for (let i = 0; i < count; i++) {
@@ -99,6 +99,81 @@ export default function NightSky() {
       setCount(list.filter((s) => s.collected).length);
     };
 
+    const buildNebula = () => {
+      nebula.width = width;
+      nebula.height = height;
+      const nctx = nebula.getContext("2d");
+      if (!nctx) return;
+      nctx.fillStyle = "#030711";
+      nctx.fillRect(0, 0, width, height);
+      const base = nctx.createLinearGradient(0, 0, width, height);
+      base.addColorStop(0, "#050d20");
+      base.addColorStop(0.38, "#081331");
+      base.addColorStop(0.62, "#0a1230");
+      base.addColorStop(1, "#030711");
+      nctx.fillStyle = base;
+      nctx.fillRect(0, 0, width, height);
+      const palette = [[58, 88, 200], [112, 92, 210], [210, 166, 206], [250, 215, 200], [38, 70, 166], [88, 126, 208]];
+      nctx.globalCompositeOperation = "lighter";
+      const bandGlow = nctx.createLinearGradient(0, height, width, 0);
+      bandGlow.addColorStop(0, "rgba(18,32,86,0)");
+      bandGlow.addColorStop(0.22, "rgba(42,64,170,.15)");
+      bandGlow.addColorStop(0.4, "rgba(70,92,218,.26)");
+      bandGlow.addColorStop(0.52, "rgba(144,126,236,.24)");
+      bandGlow.addColorStop(0.58, "rgba(252,218,205,.16)");
+      bandGlow.addColorStop(0.7, "rgba(70,84,190,.16)");
+      bandGlow.addColorStop(1, "rgba(8,16,48,0)");
+      nctx.fillStyle = bandGlow;
+      nctx.fillRect(0, 0, width, height);
+      for (let i = 0; i < 720; i++) {
+        const t = Math.random();
+        const bx = t * width + gaussian() * width * 0.045;
+        const by = height * (0.76 - 0.46 * t) + gaussian() * height * 0.14;
+        const r = (0.024 + Math.random() * 0.13) * width;
+        const c = palette[Math.floor(Math.random() * palette.length)];
+        const a = 0.04 + Math.random() * 0.15;
+        const glow = nctx.createRadialGradient(bx, by, 0, bx, by, r);
+        glow.addColorStop(0, "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")");
+        glow.addColorStop(0.5, "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a * 0.42 + ")");
+        glow.addColorStop(1, "rgba(" + c[0] + "," + c[1] + "," + c[2] + ",0)");
+        nctx.fillStyle = glow;
+        nctx.beginPath();
+        nctx.arc(bx, by, r, 0, Math.PI * 2);
+        nctx.fill();
+      }
+      for (let i = 0; i < 120; i++) {
+        const bx = width * (0.56 + gaussian() * 0.07);
+        const by = height * (0.4 + gaussian() * 0.08);
+        const r = width * (0.025 + Math.random() * 0.09);
+        const glow = nctx.createRadialGradient(bx, by, 0, bx, by, r);
+        glow.addColorStop(0, "rgba(255,235,220," + (0.05 + Math.random() * 0.1) + ")");
+        glow.addColorStop(1, "rgba(255,220,205,0)");
+        nctx.fillStyle = glow;
+        nctx.beginPath();
+        nctx.arc(bx, by, r, 0, Math.PI * 2);
+        nctx.fill();
+      }
+      nctx.globalCompositeOperation = "source-over";
+      for (let i = 0; i < 130; i++) {
+        const t = Math.random();
+        const bx = t * width + gaussian() * width * 0.05;
+        const by = height * (0.76 - 0.46 * t) + gaussian() * height * 0.09;
+        const r = width * (0.01 + Math.random() * 0.06);
+        const dark = nctx.createRadialGradient(bx, by, 0, bx, by, r);
+        dark.addColorStop(0, "rgba(2,5,14," + (0.03 + Math.random() * 0.06) + ")");
+        dark.addColorStop(1, "rgba(2,5,14,0)");
+        nctx.fillStyle = dark;
+        nctx.beginPath();
+        nctx.arc(bx, by, r, 0, Math.PI * 2);
+        nctx.fill();
+      }
+      const vignette = nctx.createRadialGradient(width * 0.55, height * 0.43, width * 0.05, width * 0.55, height * 0.43, width * 0.82);
+      vignette.addColorStop(0, "rgba(1,3,9,0)");
+      vignette.addColorStop(1, "rgba(1,3,9,.52)");
+      nctx.fillStyle = vignette;
+      nctx.fillRect(0, 0, width, height);
+    };
+
     const resize = () => {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       width = window.innerWidth;
@@ -109,6 +184,7 @@ export default function NightSky() {
       canvas.style.height = height + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       makeStars();
+      buildNebula();
     };
     resize();
     window.addEventListener("resize", resize);
@@ -126,8 +202,6 @@ export default function NightSky() {
     const onPointer = (event: PointerEvent) => {
       pointer.current.x = (event.clientX / width - 0.5) * 2;
       pointer.current.y = (event.clientY / height - 0.5) * 2;
-      if (photoRef.current)
-        photoRef.current.style.transform = `scale(1.06) translate(${pointer.current.x * -7}px, ${pointer.current.y * -5}px)`;
     };
     const onClick = (event: MouseEvent) => {
       const el = event.target as HTMLElement;
@@ -159,7 +233,7 @@ export default function NightSky() {
 
     const drawStar = (star: Star, time: number, x: number, y: number) => {
       const twinkle = 0.48 + 0.52 * (0.5 + 0.5 * Math.sin(time * 0.001 * star.speed + star.phase));
-      const alpha = (star.bright ? 0.88 : 0.5) * twinkle;
+      const alpha = (star.bright ? 0.95 : 0.66) * twinkle;
       const warm = star.hue > 0.86;
       const color = star.collected
         ? "211,164,108"
@@ -185,15 +259,7 @@ export default function NightSky() {
       ctx.clearRect(0, 0, width, height);
       const px = pointer.current.x;
       const py = pointer.current.y;
-
-      // a few dust strokes in the band
-      const grad = ctx.createLinearGradient(0, height, width, 0);
-      grad.addColorStop(0, "rgba(70,82,160,0)");
-      grad.addColorStop(0.38, "rgba(96,108,196,.045)");
-      grad.addColorStop(0.55, "rgba(218,188,220,.055)");
-      grad.addColorStop(0.7, "rgba(70,82,160,0)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(nebula, -10 + px * 5, -10 + py * 3, width + 20, height + 20);
 
       for (const star of starsRef.current) {
         const drift = Math.sin(now * 0.00002 + star.phase) * 0.8;
@@ -258,11 +324,6 @@ export default function NightSky() {
 
   return (
     <div className="night-sky" aria-hidden="true">
-      <div className="night-sky__photo" ref={photoRef} />
-      <div className="night-sky__band" />
-      <div className="night-sky__ribbon" />
-      <div className="night-sky__core" />
-      <div className="night-sky__dust" />
       <canvas ref={canvasRef} />
       {note && <div className="sky-note">✦ {note}</div>}
       {count > 0 && <div className="sky-count">已收藏 {count} 颗星</div>}

@@ -1,6 +1,7 @@
 "use client";
 import { api } from "../client/api.mjs";
 import SkyPlate from "./sky-plate";
+import ModuleArt from "./module-art";
 
 const day = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(
@@ -195,6 +196,7 @@ export default function TodayView({
 
       <div className="alm-grid">
         <section className="alm-module">
+          <ModuleArt kind="habits" />
           <div className="alm-module__head">
             <em>01</em>
             <h2>习惯</h2>
@@ -269,6 +271,7 @@ export default function TodayView({
         </section>
 
         <section className="alm-module">
+          <ModuleArt kind="ledger" />
           <div className="alm-module__head">
             <em>02</em>
             <h2>收支</h2>
@@ -318,6 +321,7 @@ export default function TodayView({
         </section>
 
         <section className="alm-module">
+          <ModuleArt kind="journal" />
           <div className="alm-module__head">
             <em>03</em>
             <h2>随心记</h2>
@@ -350,6 +354,7 @@ export default function TodayView({
         </section>
 
         <section className="alm-module">
+          <ModuleArt kind="notes" />
           <div className="alm-module__head">
             <em>04</em>
             <h2>备忘</h2>
@@ -387,6 +392,7 @@ export default function TodayView({
         </section>
 
         <section className="alm-module alm-focus">
+          <ModuleArt kind="focus" />
           <div>
             <div className="alm-module__head" style={{ marginBottom: 4 }}>
               <em>05</em>
