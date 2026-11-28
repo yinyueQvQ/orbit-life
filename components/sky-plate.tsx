@@ -6,7 +6,7 @@ const NODES = [
   { id: "habits", label: "习惯", x: 82, y: 96 },
   { id: "ledger", label: "收支", x: 204, y: 86 },
   { id: "journal", label: "随心记", x: 228, y: 176 },
-  { id: "notes", label: "备忘", x: 112, y: 208 },
+  { id: "memos", label: "备忘", x: 112, y: 208 },
 ];
 
 export default function SkyPlate({ onNav }: { onNav: (page: string) => void }) {

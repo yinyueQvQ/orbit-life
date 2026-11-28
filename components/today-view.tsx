@@ -1,4 +1,5 @@
 "use client";
+import { useRef, useState } from "react";
 import { api } from "../client/api.mjs";
 import SkyPlate from "./sky-plate";
 import ModuleArt from "./module-art";
@@ -42,8 +43,11 @@ export default function TodayView({
 }: {
   data: any;
   onNav: (v: string) => void;
-  onChange: () => void;
+  onChange: () => Promise<void>;
 }) {
+  const writing = useRef(new Set<string>());
+  const [saving, setSaving] = useState<string[]>([]);
+  const [error, setError] = useState("");
   const date = day();
   const d = new Date(date + "T12:00:00");
   const weekday = d.getDay();
@@ -71,20 +75,19 @@ export default function TodayView({
   const focus = data.profile?.focus || 0;
   const streak = streakOf(checks);
 
-  async function toggle(h: any) {
-    const checked = checks.some(
-      (c: any) => c.habit === h.id && c.date === date,
-    );
+  async function save(key: string, change: Parameters<typeof api>[1]) {
+    if (writing.current.has(key)) return;
+    writing.current.add(key);
+    setSaving([...writing.current]);
+    setError("");
     try {
-      await api("/api/life", {
-        action: "check",
-        id: h.id,
-        date,
-        done: !checked,
-      });
-      onChange();
-    } catch {
-      /* the parent error banner handles it */
+      await api("/api/life", change);
+      await onChange();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "保存失败，请重试。");
+    } finally {
+      writing.current.delete(key);
+      setSaving([...writing.current]);
     }
   }
 
@@ -92,7 +95,7 @@ export default function TodayView({
     <div className="alm-today">
       <section className="alm-hero">
         <aside className="alm-date">
-          <span className="alm-label">FRIDAY</span>
+          <span className="alm-label">{WEEK[weekday]}</span>
           <div className="alm-date__num">
             {d.getDate()}
             <sup>{["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][d.getMonth()]}</sup>
@@ -186,7 +189,7 @@ export default function TodayView({
         </button>
         <button onClick={() => onNav("notes")}>
           <em>04</em>
-          <b>备忘</b>
+          <b>待办</b>
           <small>{pending.length} 件待办</small>
           <span>
             查看清单 <span aria-hidden="true">↗</span>
@@ -194,6 +197,7 @@ export default function TodayView({
         </button>
       </nav>
 
+      {error && <p className="alm-error" role="alert">{error}</p>}
       <div className="alm-grid">
         <section className="alm-module">
           <ModuleArt kind="habits" />
@@ -220,7 +224,8 @@ export default function TodayView({
                       className={"alm-check" + (checked ? " is-done" : "")}
                       aria-label={(checked ? "取消" : "完成") + h.name}
                       aria-pressed={checked}
-                      onClick={() => void toggle(h)}
+                      disabled={saving.includes(h.id)}
+                      onClick={() => void save(h.id, { action: "check", id: h.id, date, done: !checked })}
                     >
                       <svg viewBox="0 0 16 16" aria-hidden="true">
                         <path d="M3 8.4 6.3 12 13 4.6" />
@@ -357,23 +362,25 @@ export default function TodayView({
           <ModuleArt kind="notes" />
           <div className="alm-module__head">
             <em>04</em>
-            <h2>备忘</h2>
+            <h2>待办</h2>
             <span>{pending.length} 件待办</span>
           </div>
           {pending.length ? (
             <div className="alm-notes">
               {pending.slice(0, 3).map((n: any) => (
                 <div className="alm-note-row" key={n.id}>
-                  <span className="alm-check" aria-hidden="true">
-                    <svg viewBox="0 0 16 16">
+                  <button type="button" className="alm-check" aria-label={"完成待办 " + n.title}
+                    disabled={saving.includes(n.id)}
+                    onClick={() => void save(n.id, { action: "updateNote", id: n.id, done: true })}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
                       <path d="M3 8.4 6.3 12 13 4.6" />
                     </svg>
-                  </span>
+                  </button>
                   <div>
                     <strong>{n.title}</strong>
                     <small>
                       {n.due ? n.due + " · " : ""}
-                      {n.goalId ? "关联目标" : "备忘"}
+                      {n.goalId ? "关联目标" : "待办"}
                     </small>
                   </div>
                   <span className="alm-tag">{n.due ? n.due.slice(5) : "待办"}</span>
@@ -386,7 +393,7 @@ export default function TodayView({
           <div className="alm-module__foot">
             <span className="alm-micro">共 {pending.length} 件</span>
             <button className="alm-link" onClick={() => onNav("notes")}>
-              全部备忘 →
+              全部待办 →
             </button>
           </div>
         </section>

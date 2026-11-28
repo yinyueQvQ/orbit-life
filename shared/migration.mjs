@@ -1,5 +1,5 @@
 import {normalizeState,validateBackup} from './domain.mjs';
-const lists=['habits','checks','transactions','goals','documentPlans','notes','focusSessions','journal','journalReports'];
+const lists=['habits','checks','transactions','goals','documentPlans','notes','memos','focusSessions','journal','journalReports'];
 export function migrationCounts(state){return Object.fromEntries(lists.map(k=>[k,state[k]?.length||0]));}
 export function mergeLocalData(current,incoming){
  const target=structuredClone(normalizeState(current));

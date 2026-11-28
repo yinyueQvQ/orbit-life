@@ -13,11 +13,17 @@ import {
   ChevronDown,
   RefreshCw,
   X,
+  House,
+  CircleCheck,
+  Wallet,
+  BookOpen,
+  StickyNote,
 } from "lucide-react";
 import LaunchScreen from "../components/launch-screen";
 
 import ThemeToggle from "../components/theme-toggle";
 import JournalPanel from "../components/journal-panel";
+import MemoPanel from "../components/memo-panel";
 import DocumentPlanner from "../components/document-planner";
 import ReminderCenter from "../components/reminder-center";
 import LoginGate from "../components/login-gate";
@@ -35,14 +41,15 @@ import "./motion.css";
 import "./almanac.css";
 
 const primary = [
-  ["today", "今日"],
-  ["habits", "习惯"],
-  ["ledger", "收支"],
-  ["journal", "随心记"],
-  ["notes", "备忘"],
+  ["today", "今日", House],
+  ["habits", "习惯", CircleCheck],
+  ["ledger", "收支", Wallet],
+  ["journal", "随心记", BookOpen],
+  ["memos", "备忘", StickyNote],
 ] as const;
 
 const secondary = [
+  ["notes", "待办与目标", "安排下一步", CircleCheck],
   ["focus", "专注", "一段安静的时间", Timer],
   ["calendar", "打卡日历", "回看足迹", CalendarDays],
   ["insights", "数据洞察", "看见变化", BarChart3],
@@ -57,7 +64,8 @@ const titles: Record<string, [string, string]> = {
   habits: ["把坚持，变成日常。", "创建、编辑、搜索习惯，也可以管理每一天的打卡记录。"],
   ledger: ["认真生活，也好好花钱。", "看见每一笔收支，让生活更有底气。"],
   journal: ["把今天，轻轻收好。", "记录见闻、想法与感受，用照片和文字留住今天。"],
-  notes: ["把想做的事，慢慢做到。", "把备忘关联到目标，让愿望有一条具体的路。"],
+  notes: ["待办与目标", "查看待办、截止日期和关联目标。"],
+  memos: ["备忘录", "把需要优先处理的备忘放进「紧急事项」。"],
   focus: ["让时间，慢慢成为你的光。", "自定义一段专注，按真实时间计时，每份投入都被记录。"],
   calendar: ["每一天，都有迹可循。", "回看打卡的足迹，记录属于自己的节奏。"],
   insights: ["每一份坚持，都有回响。", "真实的数据，记录那些看似微小的变化。"],
@@ -66,8 +74,6 @@ const titles: Record<string, [string, string]> = {
   forecast: ["为下个月，留一点从容。", "预计收入与实际账本分开，计划不必假装成现实。"],
   account: ["你的空间，由你掌握。", "管理登录、数据备份、同步与 AI 设置。"],
 };
-
-const WEEK = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
 export default function Home() {
   const [launch, setLaunch] = useState(true),
@@ -173,6 +179,18 @@ export default function Home() {
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [more]);
+  useEffect(() => {
+    const back = (event: Event) => {
+      if (more) setMore(false);
+      else if (page !== "today") {
+        setPage("today");
+        window.scrollTo(0, 0);
+      } else return;
+      event.preventDefault();
+    };
+    window.addEventListener("orbit:back", back);
+    return () => window.removeEventListener("orbit:back", back);
+  }, [more, page]);
   const nav = (value: string) => {
     setPage(value);
     setMore(false);
@@ -190,7 +208,6 @@ export default function Home() {
     dateParts.find((p) => p.type === t)?.value || "";
   const dateNum = part("month") + " / " + part("day");
   const dateWeek = (part("weekday") || "").toUpperCase() + " · " + part("year");
-  const secondaryItem = secondary.find(([id]) => id === page);
 
   if (launch) return <LaunchScreen ready={authReady} onDone={finishLaunch} />;
   if (!session)
@@ -268,14 +285,13 @@ export default function Home() {
         </button>
 
         <nav className="alm-tabs" aria-label="一级导航">
-          {primary.map(([id, label], i) => (
+          {primary.map(([id, label]) => (
             <button
               key={id}
               className="alm-tab"
               aria-current={page === id ? "page" : undefined}
               onClick={() => nav(id)}
             >
-              <i>0{i + 1}</i>
               <span>{label}</span>
             </button>
           ))}
@@ -288,6 +304,7 @@ export default function Home() {
           </div>
           <button
             className="alm-tool"
+            aria-label="观测台"
             aria-expanded={more}
             aria-controls="alm-secondary"
             onClick={() => setMore(!more)}
@@ -389,9 +406,6 @@ export default function Home() {
                 </button>
               ))}
             </div>
-            <p className="alm-observatory__foot">
-              五个一级入口留在报头；其余能力都在这里。
-            </p>
           </section>
         </>
       )}
@@ -400,15 +414,15 @@ export default function Home() {
         <div className="alm-content">
           {page !== "today" && (
             <section className="alm-page-heading" key={page}>
-              <span className="alm-kicker">
-                {page === "account"
-                  ? "YOUR SPACE"
-                  : (secondaryItem?.[2] || "").toUpperCase() || "ORBIT"}
-              </span>
               <h1 ref={pageHeading} tabIndex={-1}>
                 {titles[page]?.[0] || page}
               </h1>
               <p>{titles[page]?.[1] || ""}</p>
+              {(page === "memos" || page === "notes") && (
+                <button className="alm-link" onClick={() => nav(page === "memos" ? "notes" : "memos")}>
+                  {page === "memos" ? "打开待办与目标" : "返回备忘录"}
+                </button>
+              )}
             </section>
           )}
           {error && (
@@ -428,7 +442,7 @@ export default function Home() {
           ) : (
             <div key={page} className="alm-page">
               {page === "today" && (
-                <TodayView data={data} onNav={nav} onChange={() => void reload()} />
+                <TodayView data={data} onNav={nav} onChange={reload} />
               )}
               {page === "habits" && (
                 <HabitManager data={data} onChange={() => void reload()} />
@@ -465,6 +479,7 @@ export default function Home() {
                 <LedgerManager data={data} onChange={() => void reload()} />
               )}
               {page === "notes" && <Planner mode="notes" />}
+              {page === "memos" && <MemoPanel memos={data.memos ?? []} onChange={reload} />}
               {page === "forecast" && <Planner mode="forecast" />}
               {page === "calendar" && <CalendarView data={data} onNav={nav} />}
               {page === "insights" && <Insights data={data} />}
@@ -494,13 +509,13 @@ export default function Home() {
       </main>
 
       <nav className="alm-mobile-nav" aria-label="一级导航">
-        {primary.map(([id, label], i) => (
+        {primary.map(([id, label, Icon]) => (
           <button
             key={id}
-            aria-current={page === id ? "page" : undefined}
+            aria-current={page === id || (id === "memos" && page === "notes") ? "page" : undefined}
             onClick={() => nav(id)}
           >
-            <i>0{i + 1}</i>
+            <Icon size={19} aria-hidden="true" />
             <span>{label}</span>
           </button>
         ))}

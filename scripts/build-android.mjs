@@ -1,11 +1,12 @@
 import {normalizeZipPaths,assertAndroidAssets} from './android-archive.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const local=path.join(process.env.LOCALAPPDATA||path.join(process.env.USERPROFILE,'AppData/Local'),'Orbit');
+const keyStore=path.join(local,'android-preview-signing.p12'),passFile=path.join(local,'android-preview-signing.json');
+if(!fs.existsSync(keyStore)||!fs.existsSync(passFile))throw Error('Missing signing files for com.orbit.life.next. Restore the release key before building an update.');
 const sdk=process.env.ORBIT_ANDROID_SDK||path.join(local,'android-sdk');
 const tools=path.join(sdk,'build-tools'),platform=path.join(sdk,'platform/android.jar');
 const javaHome=process.env.JAVA_HOME||'C:/Program Files/Java/jdk-21';
@@ -34,11 +35,9 @@ run(exe('java'),['-cp',path.join(tools,'lib/d8.jar'),'com.android.tools.r8.D8','
 fs.copyFileSync(unsigned,path.join(work,'dex/app.apk'));
 run(path.join(tools,'aapt.exe'),['add','app.apk','classes.dex'],{cwd:path.join(work,'dex')});
 const aligned=path.join(work,'aligned.apk');run(path.join(tools,'zipalign.exe'),['-f','-p','4',path.join(work,'dex/app.apk'),aligned]);
-const keyStore=path.join(local,'android-signing.p12'),passFile=path.join(local,'android-signing.json');
-let pass;if(fs.existsSync(passFile))pass=JSON.parse(fs.readFileSync(passFile,'utf8')).password;else{pass=crypto.randomBytes(32).toString('hex');fs.writeFileSync(passFile,JSON.stringify({password:pass}));}
+const pass=JSON.parse(fs.readFileSync(passFile,'utf8')).password;
 const env={...process.env,ORBIT_SIGN_PASS:pass};
-if(!fs.existsSync(keyStore))run(exe('keytool'),['-genkeypair','-keystore',keyStore,'-storetype','PKCS12','-storepass:env','ORBIT_SIGN_PASS','-keypass:env','ORBIT_SIGN_PASS','-alias','orbit','-keyalg','RSA','-keysize','3072','-validity','10000','-dname','CN=Orbit Life, O=Orbit, C=CN'],{env});
-const apk=path.join(release,'Orbit-Life-Android.apk');
+const apk=process.env.ORBIT_ANDROID_OUTPUT?path.resolve(process.env.ORBIT_ANDROID_OUTPUT):path.join(release,'Orbit-Life-Android.apk');
 run(exe('java'),['-jar',path.join(tools,'lib/apksigner.jar'),'sign','--ks',keyStore,'--ks-key-alias','orbit','--ks-pass','env:ORBIT_SIGN_PASS','--key-pass','env:ORBIT_SIGN_PASS','--out',apk,aligned],{env});
 run(exe('java'),['-jar',path.join(tools,'lib/apksigner.jar'),'verify','--verbose',apk]);
 assertAndroidAssets(fs.readFileSync(apk),requiredAssets);
