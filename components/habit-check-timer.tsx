@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Timer, X } from "lucide-react";
 import { api } from "../client/api.mjs";
-import { formatHabitTime, habitTimerChoices, habitTimerProgress, readHabitTimer } from "../client/habit-timer.mjs";
+import { formatHabitTime, habitTimerChoices, habitTimerProgress, maxHabitTimerMinutes, readHabitTimer } from "../client/habit-timer.mjs";
 import { beijingDay } from "../shared/domain.mjs";
 
 type Habit = { id: string; name: string; archived?: boolean };
@@ -18,7 +18,8 @@ export default function HabitCheckTimer({ accountKey, habits, selected, onSelect
 }) {
   const storageKey = "orbit.habit-timer." + accountKey;
   const [session, setSession] = useState<Session | null>(() => readHabitTimer(storageKey));
-  const [choice, setChoice] = useState(0);
+  const [choice, setChoice] = useState<number | "custom">(0);
+  const [minutes, setMinutes] = useState("");
   const [now, setNow] = useState(Date.now);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -64,11 +65,16 @@ export default function HabitCheckTimer({ accountKey, habits, selected, onSelect
 
   function begin() {
     if (!selected || session) return;
+    const customMinutes = Number(minutes);
+    if (choice === "custom" && (!Number.isInteger(customMinutes) || customMinutes < 1 || customMinutes > maxHabitTimerMinutes)) {
+      setError("请输入 1 到 " + maxHabitTimerMinutes + " 分钟的整数。");
+      return;
+    }
     const startedAt = Date.now();
     setNow(startedAt);
     setError("");
     setStatus("");
-    persist({ habitId: selected.id, date: beijingDay(), target: choice, startedAt });
+    persist({ habitId: selected.id, date: beijingDay(), target: choice === "custom" ? customMinutes * 60 : choice, startedAt });
   }
 
   async function finish() {
@@ -120,12 +126,16 @@ export default function HabitCheckTimer({ accountKey, habits, selected, onSelect
                 <Check size={17} /> {saving ? "正在保存…" : session.endedAt ? "重试打卡" : "结束并打卡"}
               </button>
             </div>
-          </> : <>
+          </> : <form className="v2-form" onSubmit={event => { event.preventDefault(); begin(); }}>
             <div className="habit-timer-choices" role="group" aria-label="计时方式">
-              {habitTimerChoices.map(item => <button type="button" key={item.seconds} className="v2-secondary" aria-pressed={choice === item.seconds} onClick={() => setChoice(item.seconds)}>{item.label}</button>)}
+              {habitTimerChoices.map(item => <button type="button" key={item.seconds} className="v2-secondary" aria-pressed={choice === item.seconds} onClick={() => { setChoice(item.seconds); setError(""); }}>{item.label}</button>)}
+              <button type="button" className="v2-secondary" aria-pressed={choice === "custom"} onClick={() => { setChoice("custom"); setError(""); }}>自定义</button>
             </div>
-            <button type="button" className="v2-primary full" onClick={begin}><Timer size={17} /> 开始计时</button>
-          </>}
+            {choice === "custom" && (
+              <label>倒计时（分钟）<input type="number" inputMode="numeric" min={1} max={maxHabitTimerMinutes} step={1} required value={minutes} onChange={event => setMinutes(event.target.value)} /></label>
+            )}
+            <button type="submit" className="v2-primary full"><Timer size={17} /> 开始计时</button>
+          </form>}
           {error && <p className="v2-error" role="alert">{error}</p>}
         </section>
       </div>

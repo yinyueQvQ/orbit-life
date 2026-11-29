@@ -1,9 +1,11 @@
 "use client";
 import { useRef, useState } from "react";
-import { Timer } from "lucide-react";
+import { Bell, Timer } from "lucide-react";
+import { findMemos } from "../shared/memos.mjs";
 import { api } from "../client/api.mjs";
 import SkyPlate from "./sky-plate";
 import ModuleArt from "./module-art";
+import type { Memo } from "./memo-panel";
 
 const day = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(
@@ -77,6 +79,10 @@ export default function TodayView({
   const latest = journal[0];
   const focus = data.profile?.focus || 0;
   const streak = streakOf(checks);
+  const sortedMemos: Memo[] = findMemos(data.memos || [], { section: "", category: "", query: "" });
+  const memoReminders = sortedMemos
+    .filter((memo) => memo.section === "urgent" || memo.pinned)
+    .sort((first, second) => Number(second.section === "urgent") - Number(first.section === "urgent"));
 
   async function save(key: string, change: Parameters<typeof api>[1]) {
     if (writing.current.has(key)) return;
@@ -96,6 +102,25 @@ export default function TodayView({
 
   return (
     <div className="alm-today">
+      {memoReminders.length > 0 && (
+        <section className="alm-memo-reminders" aria-labelledby="alm-memo-reminders-title">
+          <header>
+            <h2 id="alm-memo-reminders-title"><Bell size={18} aria-hidden="true" /> 备忘提醒</h2>
+            <button type="button" className="alm-link" onClick={() => onNav("memos")}>查看备忘录</button>
+          </header>
+          <ul>
+            {memoReminders.slice(0, 3).map(memo => (
+              <li key={memo.id}>
+                <span className="alm-memo-reminder-tag">{memo.section === "urgent" ? "紧急事项" : "置顶"}</span>
+                <div>
+                  {memo.title && <strong>{memo.title}</strong>}
+                  <p>{memo.content}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="alm-hero">
         <aside className="alm-date">
           <span className="alm-label">{WEEK[weekday]}</span>

@@ -18,6 +18,7 @@ import {
   Wallet,
   BookOpen,
   StickyNote,
+  ListTodo,
 } from "lucide-react";
 import LaunchScreen from "../components/launch-screen";
 
@@ -46,11 +47,11 @@ const primary = [
   ["habits", "习惯", CircleCheck],
   ["ledger", "收支", Wallet],
   ["journal", "随心记", BookOpen],
-  ["memos", "备忘", StickyNote],
+  ["notes", "待办", ListTodo],
 ] as const;
 
 const secondary = [
-  ["notes", "待办与目标", "安排下一步", CircleCheck],
+  ["memos", "备忘录", "查看备忘和紧急事项", StickyNote],
   ["focus", "专注", "一段安静的时间", Timer],
   ["calendar", "打卡日历", "回看足迹", CalendarDays],
   ["insights", "数据洞察", "看见变化", BarChart3],
@@ -436,7 +437,7 @@ export default function Home() {
                 <p>{titles[page]?.[1] || ""}</p>
                 {(page === "memos" || page === "notes") && (
                   <button className="alm-link" onClick={() => nav(page === "memos" ? "notes" : "memos")}>
-                    {page === "memos" ? "打开待办与目标" : "返回备忘录"}
+                    {page === "memos" ? "打开待办与目标" : "打开备忘录"}
                   </button>
                 )}
               </section>
@@ -524,7 +525,7 @@ export default function Home() {
         {primary.map(([id, label, Icon]) => (
           <button
             key={id}
-            aria-current={page === id || (id === "memos" && page === "notes") ? "page" : undefined}
+            aria-current={page === id ? "page" : undefined}
             onClick={() => nav(id)}
           >
             <Icon size={19} aria-hidden="true" />

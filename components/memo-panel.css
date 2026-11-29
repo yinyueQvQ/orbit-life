@@ -14,4 +14,6 @@
 .memo-pin{display:inline-flex;align-items:center;gap:4px;color:var(--v2-accent,inherit)}
 .memo-actions button,.memo-tabs button{min-height:44px}
 .memo-delete-summary{overflow-wrap:anywhere}
+.v2-form .memo-pin-field{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:44px}
+.v2-form .memo-pin-field input[type=checkbox]{inline-size:18px;block-size:18px;min-height:0;margin:0;accent-color:var(--alm-copper)}
 @media(max-width:430px){.memo-filters{grid-template-columns:1fr}.memo-tabs button{padding-inline:12px}}

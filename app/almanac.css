@@ -2734,13 +2734,47 @@ body::after {
 .habit-timer-status:not(:empty) { display: block; margin-bottom: 16px; color: var(--alm-ink-2); }
 .alm-habit .alm-habit-timer { display: flex; align-items: center; gap: 6px; min-height: 44px; }
 .habit-timer { display: grid; gap: 18px; }
-.habit-timer-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.habit-timer-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .habit-timer-choices button { justify-content: center; padding-inline: 4px; min-height: 44px; }
 .habit-timer-choices button[aria-pressed="true"] { color: var(--alm-ink) !important; border-color: var(--alm-copper) !important; background: var(--alm-copper-soft) !important; }
 .habit-timer-clock { text-align: center; font: 600 clamp(42px, 10vw, 64px) / 1.25 var(--alm-serif); font-variant-numeric: tabular-nums; }
 .habit-timer .dialog-buttons { flex-wrap: wrap; gap: 8px; }
 .habit-timer .dialog-buttons button { flex: 1 1 auto; min-height: 44px; }
 .habit-card-bottom { flex-wrap: wrap; gap: 8px; }
+.alm-memo-reminders {
+  padding: 16px clamp(18px, 5vw, 24px);
+  border: 1px solid var(--alm-rule);
+  border-inline-start: 3px solid var(--alm-copper);
+  border-radius: 4px;
+  background: var(--alm-sheet);
+}
+.alm-memo-reminders header,
+.alm-memo-reminders h2 { display: flex; align-items: center; gap: 8px; }
+.alm-memo-reminders header { justify-content: space-between; flex-wrap: wrap; }
+.alm-memo-reminders h2 { font: 600 18px/1.4 var(--alm-serif); margin: 0; }
+.alm-memo-reminders button { min-height: 44px; }
+.alm-memo-reminders ul { list-style: none; padding: 0; margin: 4px 0 0; }
+.alm-memo-reminders li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  border-top: 1px solid var(--alm-rule-soft);
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.alm-memo-reminders li:last-child { padding-bottom: 0; }
+.alm-memo-reminder-tag { align-self: start; color: var(--alm-copper); font-size: 12px; line-height: 1.7; }
+.alm-memo-reminders strong { display: block; }
+.alm-memo-reminders p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 0;
+  color: var(--alm-ink-2);
+  font-size: 14px;
+  line-height: 1.65;
+}
 @media (max-width: 980px) {
   .alm-mobile-nav button { min-height: 48px; }
   .alm-page { animation: none; }

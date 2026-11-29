@@ -3,12 +3,14 @@ export const habitTimerChoices = [
  { seconds: 1800, label: '30 分钟' },
  { seconds: 3600, label: '1 小时' },
 ];
+export const maxHabitTimerMinutes = 24 * 60;
 
 export function readHabitTimer(key) {
  try {
   const timer = JSON.parse(localStorage.getItem(key) || 'null');
   if (timer && typeof timer.habitId === 'string' && typeof timer.date === 'string' &&
-      Number.isFinite(timer.startedAt) && habitTimerChoices.some(choice => choice.seconds === timer.target)) {
+      Number.isFinite(timer.startedAt) && Number.isInteger(timer.target) &&
+      timer.target >= 0 && timer.target <= maxHabitTimerMinutes * 60 && timer.target % 60 === 0) {
    return timer;
   }
  } catch {}
