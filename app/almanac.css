@@ -2733,7 +2733,28 @@ body::after {
 .habit-timer-resume { margin-bottom: 16px; min-height: 44px; }
 .habit-timer-status:not(:empty) { display: block; margin-bottom: 16px; color: var(--alm-ink-2); }
 .alm-habit .alm-habit-timer { display: flex; align-items: center; gap: 6px; min-height: 44px; }
-.habit-timer { display: grid; gap: 18px; }
+.v2-app .habit-timer-overlay {
+  top: var(--timer-viewport-top, 0px) !important;
+  bottom: auto !important;
+  height: var(--timer-viewport-height, 100dvh) !important;
+  padding-block: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom)) !important;
+  overflow: hidden !important;
+}
+.v2-app .habit-timer-overlay .habit-timer {
+  display: flex;
+  flex-direction: column;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+}
+.habit-timer-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px; }
+.habit-timer-body .v2-form { margin-top: 12px; }
+.habit-timer > .habit-timer-actions {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 12px 20px;
+  border-top: 1px solid var(--alm-rule);
+}
 .habit-timer-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .habit-timer-choices button { justify-content: center; padding-inline: 4px; min-height: 44px; }
 .habit-timer-choices button[aria-pressed="true"] { color: var(--alm-ink) !important; border-color: var(--alm-copper) !important; background: var(--alm-copper-soft) !important; }
