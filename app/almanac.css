@@ -736,6 +736,7 @@ body::after {
 .alm-plate {
   width: 100%;
   min-width: 0;
+  margin: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1918,14 +1919,15 @@ body::after {
 
 @media (max-width: 720px) {
   .alm-hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    --hero-inset: clamp(18px, 5.5vw, 26px);
   }
   .alm-date {
     flex-direction: row;
     align-items: flex-end;
     gap: 14px;
     flex-wrap: wrap;
-    padding: 16px 0;
+    padding: 20px var(--hero-inset);
     border-right: 0;
     border-bottom: 1px solid var(--alm-rule);
   }
@@ -1947,7 +1949,7 @@ body::after {
     text-align: right;
   }
   .alm-note {
-    padding: 20px 0 22px;
+    padding: 24px var(--hero-inset);
     border-bottom: 1px solid var(--alm-rule);
   }
   .alm-note h1 {
@@ -1964,7 +1966,7 @@ body::after {
     grid-column: 1 / -1;
     width: 100%;
     border-top: 1px solid var(--alm-rule);
-    padding: 6px 0 0;
+    padding: 16px var(--hero-inset) 18px;
   }
   .alm-plate svg { max-width: 240px; }
   .sky-plate::before { inset: 0 12% 8%; }
@@ -2442,8 +2444,8 @@ body::after {
 
 
 @media (max-width: 720px) {
-  .alm-content { padding: 24px 16px 112px; }
-  .alm-page-heading { margin-bottom: 24px; padding-bottom: 14px; }
+  .alm-content { padding: 24px 20px 112px; }
+  .alm-page-heading { margin-bottom: 24px; padding: 0 6px 14px; }
   .alm-page-heading p { margin-top: 7px; line-height: 1.8; }
   .alm-module { padding: 24px 0 26px; }
   .alm-habit { padding: 12px 0; row-gap: 8px; }
@@ -2717,11 +2719,11 @@ body::after {
   }
   .alm-module,
   .alm-focus {
-    --card-pad: 16px;
+    --card-pad: 20px;
   }
   .alm-module__art {
-    margin-left: -16px !important;
-    margin-right: -16px !important;
+    margin-left: calc(var(--card-pad) * -1) !important;
+    margin-right: calc(var(--card-pad) * -1) !important;
   }
 }
 
@@ -2730,6 +2732,7 @@ body::after {
 .alm-mobile-nav button > svg { display: block; margin: 0 auto 4px; }
 @media (max-width: 980px) {
   .alm-mobile-nav button { min-height: 48px; }
+  .alm-page { animation: none; }
   :root[data-platform="android"] .alm-masthead { position: static; }
   :root[data-platform="android"] .alm-actions { gap: 8px; }
   :root[data-platform="android"] .alm-tool,
@@ -2739,5 +2742,4 @@ body::after {
   :root[data-platform="android"] .alm-footer { display: none; }
   :root[data-platform="android"] .alm-content { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   :root[data-platform="android"] .alm-page-heading p { display: none; }
-  :root[data-platform="android"] .alm-module { padding: 20px 16px; }
 }

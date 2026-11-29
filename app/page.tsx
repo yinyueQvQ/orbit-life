@@ -194,7 +194,7 @@ export default function Home() {
   const nav = (value: string) => {
     setPage(value);
     setMore(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (value !== page) window.scrollTo({ top: 0, behavior: "instant" });
   };
   const now = new Date();
   const dateParts = new Intl.DateTimeFormat("en-CA", {
@@ -412,94 +412,94 @@ export default function Home() {
 
       <main className="alm-main">
         <div className="alm-content">
-          {page !== "today" && (
-            <section className="alm-page-heading" key={page}>
-              <h1 ref={pageHeading} tabIndex={-1}>
-                {titles[page]?.[0] || page}
-              </h1>
-              <p>{titles[page]?.[1] || ""}</p>
-              {(page === "memos" || page === "notes") && (
-                <button className="alm-link" onClick={() => nav(page === "memos" ? "notes" : "memos")}>
-                  {page === "memos" ? "打开待办与目标" : "返回备忘录"}
-                </button>
-              )}
-            </section>
-          )}
           {error && (
             <div className="alm-error" role="alert">
               {error}
               <button onClick={() => void reload()}>重新连接</button>
             </div>
           )}
-          {!data ? (
-            <div className="alm-loading">
-              <span className="spinning">✦</span>
-              <h3>正在读取你的生活记录…</h3>
-              <button className="alm-btn" onClick={() => void reload()}>
-                重试读取
-              </button>
-            </div>
-          ) : (
-            <div key={page} className="alm-page">
-              {page === "today" && (
-                <TodayView data={data} onNav={nav} onChange={reload} />
-              )}
-              {page === "habits" && (
-                <HabitManager data={data} onChange={() => void reload()} />
-              )}
-              {page === "journal" && (
-                <JournalPanel
-                  data={data}
-                  onChange={() => void reload()}
-                  onNav={nav}
-                />
-              )}
-              {page === "documents" && (
-                <DocumentPlanner
-                  data={data}
-                  onChange={() => void reload()}
-                  onFocus={(task) => {
-                    setFocusRequest({
-                      ...task,
-                      requestId: crypto.randomUUID(),
-                    });
-                    nav("focus");
-                  }}
-                />
-              )}
-              {page === "focus" && (
-                <FocusPanel
-                  request={focusRequest}
-                  data={data}
-                  accountKey={session.user?.id || "guest"}
-                  onChange={() => void reload()}
-                />
-              )}
-              {page === "ledger" && (
-                <LedgerManager data={data} onChange={() => void reload()} />
-              )}
-              {page === "notes" && <Planner mode="notes" />}
-              {page === "memos" && <MemoPanel memos={data.memos ?? []} onChange={reload} />}
-              {page === "forecast" && <Planner mode="forecast" />}
-              {page === "calendar" && <CalendarView data={data} onNav={nav} />}
-              {page === "insights" && <Insights data={data} />}
-              {page === "pet" && (
-                <PetView data={data} onChange={() => void reload()} />
-              )}
-              {page === "account" && (
-                <AccountPanel
-                  session={session}
-                  onChange={() => void reload()}
-                  onLogout={() => {
-                    setSession(null);
-                    setFocusRequest(null);
-                    setData(null);
-                    setPage("today");
-                  }}
-                />
-              )}
-            </div>
-          )}
+          <div className="alm-route" key={page} data-page={page}>
+            {page !== "today" && (
+              <section className="alm-page-heading">
+                <h1 ref={pageHeading} tabIndex={-1}>{titles[page]?.[0] || page}</h1>
+                <p>{titles[page]?.[1] || ""}</p>
+                {(page === "memos" || page === "notes") && (
+                  <button className="alm-link" onClick={() => nav(page === "memos" ? "notes" : "memos")}>
+                    {page === "memos" ? "打开待办与目标" : "返回备忘录"}
+                  </button>
+                )}
+              </section>
+            )}
+            {!data ? (
+              <div className="alm-loading">
+                <span className="spinning">✦</span>
+                <h3>正在读取你的生活记录…</h3>
+                <button className="alm-btn" onClick={() => void reload()}>
+                  重试读取
+                </button>
+              </div>
+            ) : (
+              <div className="alm-page">
+                {page === "today" && (
+                  <TodayView data={data} onNav={nav} onChange={reload} />
+                )}
+                {page === "habits" && (
+                  <HabitManager data={data} onChange={() => void reload()} />
+                )}
+                {page === "journal" && (
+                  <JournalPanel
+                    data={data}
+                    onChange={() => void reload()}
+                    onNav={nav}
+                  />
+                )}
+                {page === "documents" && (
+                  <DocumentPlanner
+                    data={data}
+                    onChange={() => void reload()}
+                    onFocus={(task) => {
+                      setFocusRequest({
+                        ...task,
+                        requestId: crypto.randomUUID(),
+                      });
+                      nav("focus");
+                    }}
+                  />
+                )}
+                {page === "focus" && (
+                  <FocusPanel
+                    request={focusRequest}
+                    data={data}
+                    accountKey={session.user?.id || "guest"}
+                    onChange={() => void reload()}
+                  />
+                )}
+                {page === "ledger" && (
+                  <LedgerManager data={data} onChange={() => void reload()} />
+                )}
+                {page === "notes" && <Planner mode="notes" />}
+                {page === "memos" && <MemoPanel memos={data.memos ?? []} onChange={reload} />}
+                {page === "forecast" && <Planner mode="forecast" />}
+                {page === "calendar" && <CalendarView data={data} onNav={nav} />}
+                {page === "insights" && <Insights data={data} />}
+                {page === "pet" && (
+                  <PetView data={data} onChange={() => void reload()} />
+                )}
+                {page === "account" && (
+                  <AccountPanel
+                    session={session}
+                    onChange={() => void reload()}
+                    onLogout={() => {
+                      setSession(null);
+                      setFocusRequest(null);
+                      setData(null);
+                      setPage("today");
+                    }}
+                  />
+                )}
+              </div>
+            )}
+          </div>
           <footer className="alm-footer">
             <span className="alm-kicker">ORBIT · ALMANAC</span>
             <p>不必追赶别人，慢慢成为自己。</p>
