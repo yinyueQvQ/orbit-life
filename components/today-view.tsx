@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { Timer } from "lucide-react";
 import { api } from "../client/api.mjs";
 import SkyPlate from "./sky-plate";
 import ModuleArt from "./module-art";
@@ -40,10 +41,12 @@ export default function TodayView({
   data,
   onNav,
   onChange,
+  onTimer,
 }: {
   data: any;
   onNav: (v: string) => void;
   onChange: () => Promise<void>;
+  onTimer: (habit: { id: string; name: string }) => void;
 }) {
   const writing = useRef(new Set<string>());
   const [saving, setSaving] = useState<string[]>([]);
@@ -234,6 +237,9 @@ export default function TodayView({
                     <span className="alm-habit__name">
                       {h.name}
                       <small>{h.category}</small>
+                      {!checked && <button type="button" className="alm-link alm-habit-timer" aria-label={h.name + "计时打卡"} onClick={() => onTimer(h)}>
+                        <Timer size={14} /> 计时打卡
+                      </button>}
                     </span>
                     <span className="alm-habit__streak">{total} 次</span>
                     <span className="alm-week">

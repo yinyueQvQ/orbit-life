@@ -28,6 +28,7 @@ import DocumentPlanner from "../components/document-planner";
 import ReminderCenter from "../components/reminder-center";
 import LoginGate from "../components/login-gate";
 import HabitManager from "../components/habit-manager";
+import HabitCheckTimer from "../components/habit-check-timer";
 import FocusPanel from "../components/focus-panel";
 import LedgerManager from "../components/ledger-manager";
 import Planner from "../components/planner";
@@ -86,6 +87,7 @@ export default function Home() {
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
   const [focusRequest, setFocusRequest] = useState<any>(null);
+  const [timerHabit, setTimerHabit] = useState<{ id: string; name: string } | null>(null);
   const [session, setSession] = useState<any>(null),
     [authReady, setAuthReady] = useState(false),
     [data, setData] = useState<any>(null),
@@ -111,6 +113,7 @@ export default function Home() {
       clearRevision();
       setSession(null);
       setData(null);
+      setTimerHabit(null);
       setError("登录已过期，请重新登录。");
     };
     const status = (e: any) => setSync(e.detail);
@@ -412,6 +415,14 @@ export default function Home() {
 
       <main className="alm-main">
         <div className="alm-content">
+          {data && <HabitCheckTimer
+            key={session.user?.id || "guest"}
+            accountKey={session.user?.id || "guest"}
+            habits={data.habits}
+            selected={timerHabit}
+            onSelect={setTimerHabit}
+            onChange={reload}
+          />}
           {error && (
             <div className="alm-error" role="alert">
               {error}
@@ -441,10 +452,10 @@ export default function Home() {
             ) : (
               <div className="alm-page">
                 {page === "today" && (
-                  <TodayView data={data} onNav={nav} onChange={reload} />
+                  <TodayView data={data} onNav={nav} onChange={reload} onTimer={setTimerHabit} />
                 )}
                 {page === "habits" && (
-                  <HabitManager data={data} onChange={() => void reload()} />
+                  <HabitManager data={data} onChange={() => void reload()} onTimer={setTimerHabit} />
                 )}
                 {page === "journal" && (
                   <JournalPanel
@@ -493,6 +504,7 @@ export default function Home() {
                       setSession(null);
                       setFocusRequest(null);
                       setData(null);
+                      setTimerHabit(null);
                       setPage("today");
                     }}
                   />

@@ -2730,6 +2730,17 @@ body::after {
 /* Give touch controls their own space without changing the almanac artwork. */
 .alm-page-heading .alm-link { display: inline-flex; margin-top: 10px; }
 .alm-mobile-nav button > svg { display: block; margin: 0 auto 4px; }
+.habit-timer-resume { margin-bottom: 16px; min-height: 44px; }
+.habit-timer-status:not(:empty) { display: block; margin-bottom: 16px; color: var(--alm-ink-2); }
+.alm-habit .alm-habit-timer { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.habit-timer { display: grid; gap: 18px; }
+.habit-timer-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.habit-timer-choices button { justify-content: center; padding-inline: 4px; min-height: 44px; }
+.habit-timer-choices button[aria-pressed="true"] { color: var(--alm-ink) !important; border-color: var(--alm-copper) !important; background: var(--alm-copper-soft) !important; }
+.habit-timer-clock { text-align: center; font: 600 clamp(42px, 10vw, 64px) / 1.25 var(--alm-serif); font-variant-numeric: tabular-nums; }
+.habit-timer .dialog-buttons { flex-wrap: wrap; gap: 8px; }
+.habit-timer .dialog-buttons button { flex: 1 1 auto; min-height: 44px; }
+.habit-card-bottom { flex-wrap: wrap; gap: 8px; }
 @media (max-width: 980px) {
   .alm-mobile-nav button { min-height: 48px; }
   .alm-page { animation: none; }
