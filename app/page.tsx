@@ -242,7 +242,7 @@ export default function Home() {
     <div className={"v2-app alm-app " + (hidden ? "motion-paused" : "")}>
       <NightSky />
       <header className="alm-masthead">
-        <button className="alm-brand" onClick={() => nav("today")}>
+        <button className="alm-brand" aria-label="返回今日" onClick={() => nav("today")}>
           <span className="alm-brand__mark" aria-hidden="true">
             <svg
               viewBox="0 0 32 32"

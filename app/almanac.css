@@ -167,11 +167,9 @@ body::after {
   align-items: center;
   gap: 22px;
   height: var(--alm-mast);
-  padding: 0 clamp(16px, 3.2vw, 40px);
-  background: color-mix(in srgb, var(--alm-paper) 94%, transparent);
-  border-bottom: 3px double var(--alm-rule);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  padding-inline: max(clamp(16px, 3.2vw, 40px), env(safe-area-inset-left)) max(clamp(16px, 3.2vw, 40px), env(safe-area-inset-right));
+  background: var(--alm-paper);
+  border-bottom: 3px double var(--alm-rule-strong);
 }
 
 .alm-brand {
@@ -1794,9 +1792,10 @@ body::after {
 @media (max-width: 980px) {
   .alm-masthead {
     height: 64px;
-    gap: 10px;
-    padding: 0 16px;
+    gap: 4px;
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
   }
+  .alm-brand { gap: 6px; padding-inline: 0; }
   .alm-tabs {
     display: none;
   }
@@ -1808,14 +1807,7 @@ body::after {
   }
   .alm-actions {
     margin-left: auto;
-  }
-  .alm-tool span {
-    display: none;
-  }
-  .alm-tool {
-    width: 32px;
-    justify-content: center;
-    padding: 0;
+    gap: 3px;
   }
   .alm-sync {
     display: none;
@@ -2090,11 +2082,8 @@ body::after {
 @media (max-width: 980px) {
   .alm-brand__text b i { display: none; }
   .alm-brand__text b { letter-spacing: .18em; }
-  .alm-tool { width: auto !important; padding: 0 7px !important; gap: 2px !important; }
-  .alm-tool span { display: inline !important; font-size: 8px; letter-spacing: .04em; }
 }
 @media (max-width: 430px) {
-  .alm-actions > .alm-icon[aria-label="刷新数据"] { display: none; }
   .alm-index button { border-radius: 0 !important; }
 }
 
@@ -2180,8 +2169,8 @@ body::after {
 
 /* night content surfaces */
 :root[data-theme="night"] .alm-masthead {
-  background: rgba(4, 8, 17, .82);
-  border-bottom-color: rgba(205, 218, 255, .2);
+  background: #0b1426;
+  border-bottom-color: #576785;
 }
 :root[data-theme="night"] .alm-hero {
   background: linear-gradient(180deg, rgba(3, 8, 18, .92), rgba(3, 8, 18, .74));
@@ -2768,11 +2757,6 @@ body::after {
 @media (max-width: 980px) {
   .alm-mobile-nav button { min-height: 48px; }
   .alm-page { animation: none; }
-  :root[data-platform="android"] .alm-masthead { position: static; }
-  :root[data-platform="android"] .alm-actions { gap: 8px; }
-  :root[data-platform="android"] .alm-tool,
-  :root[data-platform="android"] .alm-avatar,
-  :root[data-platform="android"] .alm-actions .v2-icon { min-width: 44px; min-height: 44px; }
   :root[data-platform="android"] .alm-index,
   :root[data-platform="android"] .alm-footer { display: none; }
   :root[data-platform="android"] .alm-content { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
@@ -2827,18 +2811,35 @@ html:has(.orbit-dialog-layer, .photo-viewer) body {
 .v2-app .observatory-layer > .alm-observatory {
   max-height: calc(100% - var(--alm-mast)) !important;
 }
-.alm-tool {
-  min-height: 38px;
-  color: var(--alm-ink);
+/* Keep all header controls identifiable when the sky is dark or the page is scrolled. */
+.alm-app .alm-actions > button {
+  flex: 0 0 auto;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  padding: 0;
+  color: var(--alm-ink) !important;
   background: var(--alm-sheet);
+  border: 1px solid var(--alm-rule-strong);
+  border-radius: 5px !important;
+}
+.alm-app .alm-actions > .alm-tool {
+  gap: 4px;
+  padding-inline: 8px;
   border-color: var(--alm-copper);
+  font: 600 12px / 1 var(--alm-sans);
   white-space: nowrap;
 }
-:root[data-theme="night"] .alm-tool {
-  color: #ffe3bd;
-  background: #192540;
-  border-color: #bd995f;
+:root[data-theme="night"] .alm-app .alm-actions > button {
+  background: #182743;
+  color: #f4f6ff !important;
+  border-color: #7183a4;
 }
+:root[data-theme="night"] .alm-app .alm-actions > .alm-tool {
+  color: #ffe4bf !important;
+  border-color: #cfa675;
+}
+:root[data-theme="night"] .alm-app .alm-tab { color: #c5d1e7; }
+:root[data-theme="night"] .alm-app .alm-tab[aria-current="page"] { color: #ffe4bf; }
 :root[data-theme="day"] .alm-app :is(.note-row .check-btn, .alm-note-row > .alm-check) {
   border: 2px solid #74624e;
   background-color: #fff9ed;
@@ -2915,7 +2916,7 @@ html:has(.orbit-dialog-layer, .photo-viewer) body {
 .module-chart-pair .module-chart-track i { width: calc(100% * var(--module-ratio)); }
 
 @media (max-width: 980px) {
-  .alm-masthead, .alm-mobile-nav { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .alm-mobile-nav { backdrop-filter: none; -webkit-backdrop-filter: none; }
   .v2-app .observatory-layer { justify-content: center !important; align-items: flex-end !important; }
   .alm-observatory { margin: 0; }
   .v2-app .observatory-layer > .alm-observatory { max-height: min(100%, 74dvh) !important; }
@@ -2924,4 +2925,23 @@ html:has(.orbit-dialog-layer, .photo-viewer) body {
 @media (max-width: 550px) {
   .module-overview--featured { grid-template-columns: 1fr; }
   .module-overview--featured .alm-module__art { height: 136px; min-height: 0; }
+}
+
+@media (max-width: 350px) {
+  .alm-brand__text { display: none; }
+}
+@media (max-width: 310px) {
+  .alm-masthead {
+    height: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 4px;
+    padding-block: 4px 6px;
+  }
+  .alm-actions {
+    flex: 0 0 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-left: 0;
+  }
 }
