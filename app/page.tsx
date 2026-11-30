@@ -35,8 +35,11 @@ import LedgerManager from "../components/ledger-manager";
 import Planner from "../components/planner";
 import AccountPanel from "../components/account-panel";
 import { CalendarView, Insights, PetView } from "../components/life-views";
+import DialogLayer from "../components/dialog-layer";
+import { ModuleOverview, isModuleKind } from "../components/module-overview";
 import TodayView from "../components/today-view";
 import NightSky from "../components/night-sky";
+import { APP_VERSION } from "../shared/config.mjs";
 import { api, installClient, clearRevision } from "../client/api.mjs";
 import "./v2.css";
 import "./motion.css";
@@ -369,16 +372,13 @@ export default function Home() {
       </header>
 
       {more && (
-        <>
-          <button
-            className="alm-observatory-veil"
-            aria-label="关闭观测台"
-            onClick={() => setMore(false)}
-          />
+        <DialogLayer className="observatory-layer" onClick={() => setMore(false)}>
           <section
             className="alm-observatory"
             id="alm-secondary"
             aria-label="观测台"
+            role="dialog"
+            aria-modal="true"
           >
             <div className="alm-observatory__head">
               <div>
@@ -411,7 +411,7 @@ export default function Home() {
               ))}
             </div>
           </section>
-        </>
+        </DialogLayer>
       )}
 
       <main className="alm-main">
@@ -452,6 +452,7 @@ export default function Home() {
               </div>
             ) : (
               <div className="alm-page">
+                {isModuleKind(page) && <ModuleOverview kind={page} data={data} featured />}
                 {page === "today" && (
                   <TodayView data={data} onNav={nav} onChange={reload} onTimer={setTimerHabit} />
                 )}
@@ -516,7 +517,7 @@ export default function Home() {
           <footer className="alm-footer">
             <span className="alm-kicker">ORBIT · ALMANAC</span>
             <p>不必追赶别人，慢慢成为自己。</p>
-            <span>2026 · 星历 2.5</span>
+            <span>星历 {APP_VERSION}</span>
           </footer>
         </div>
       </main>

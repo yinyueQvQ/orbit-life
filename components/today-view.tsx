@@ -4,7 +4,7 @@ import { Bell, Timer } from "lucide-react";
 import { findMemos } from "../shared/memos.mjs";
 import { api } from "../client/api.mjs";
 import SkyPlate from "./sky-plate";
-import ModuleArt from "./module-art";
+import { ModuleOverview } from "./module-overview";
 import type { Memo } from "./memo-panel";
 
 const day = () =>
@@ -174,18 +174,7 @@ export default function TodayView({
           </div>
         </div>
 
-        <figure className="alm-plate">
-          <SkyPlate onNav={onNav} />
-          <figcaption>
-            <span>N 22°</span>
-            <i />
-            <span>06:48</span>
-            <i />
-            <span>17:41</span>
-            <i />
-            <span>今日星图</span>
-          </figcaption>
-        </figure>
+        <SkyPlate onNav={onNav} />
       </section>
 
       <nav className="alm-index" aria-label="今日栏目">
@@ -228,7 +217,7 @@ export default function TodayView({
       {error && <p className="alm-error" role="alert">{error}</p>}
       <div className="alm-grid">
         <section className="alm-module">
-          <ModuleArt kind="habits" />
+          <ModuleOverview kind="habits" data={data} />
           <div className="alm-module__head">
             <em>01</em>
             <h2>习惯</h2>
@@ -307,7 +296,7 @@ export default function TodayView({
         </section>
 
         <section className="alm-module">
-          <ModuleArt kind="ledger" />
+          <ModuleOverview kind="ledger" data={data} />
           <div className="alm-module__head">
             <em>02</em>
             <h2>收支</h2>
@@ -357,7 +346,7 @@ export default function TodayView({
         </section>
 
         <section className="alm-module">
-          <ModuleArt kind="journal" />
+          <ModuleOverview kind="journal" data={data} />
           <div className="alm-module__head">
             <em>03</em>
             <h2>随心记</h2>
@@ -390,7 +379,7 @@ export default function TodayView({
         </section>
 
         <section className="alm-module">
-          <ModuleArt kind="notes" />
+          <ModuleOverview kind="notes" data={data} />
           <div className="alm-module__head">
             <em>04</em>
             <h2>待办</h2>
@@ -430,7 +419,7 @@ export default function TodayView({
         </section>
 
         <section className="alm-module alm-focus">
-          <ModuleArt kind="focus" />
+          <ModuleOverview kind="focus" data={data} />
           <div>
             <div className="alm-module__head" style={{ marginBottom: 4 }}>
               <em>05</em>

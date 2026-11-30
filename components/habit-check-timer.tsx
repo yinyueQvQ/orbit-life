@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import DialogLayer from "./dialog-layer";
 import { Check, Timer, X } from "lucide-react";
 import { api } from "../client/api.mjs";
 import { formatHabitTime, habitTimerChoices, habitTimerProgress, maxHabitTimerMinutes, readHabitTimer } from "../client/habit-timer.mjs";
@@ -26,23 +27,12 @@ export default function HabitCheckTimer({ accountKey, habits, selected, onSelect
   const [saving, setSaving] = useState(false);
   const writing = useRef(false);
   const closeButton = useRef<HTMLButtonElement>(null);
-  const overlay = useRef<HTMLDivElement>(null);
   const activeHabit = habits.find(habit => habit.id === session?.habitId && !habit.archived);
   const progress = session ? habitTimerProgress(session, now) : null;
   const hasSession = Boolean(session);
 
   useEffect(() => {
     if (!selected) return;
-    const viewport = window.visualViewport;
-    const layer = overlay.current;
-    const fitViewport = () => {
-      if (!viewport || !layer) return;
-      layer.style.setProperty("--timer-viewport-top", viewport.offsetTop + "px");
-      layer.style.setProperty("--timer-viewport-height", viewport.height + "px");
-    };
-    fitViewport();
-    viewport?.addEventListener("resize", fitViewport);
-    viewport?.addEventListener("scroll", fitViewport);
     const previous = document.activeElement;
     closeButton.current?.focus({ preventScroll: true });
     function escape(event: KeyboardEvent) {
@@ -50,8 +40,6 @@ export default function HabitCheckTimer({ accountKey, habits, selected, onSelect
     }
     window.addEventListener("keydown", escape);
     return () => {
-      viewport?.removeEventListener("resize", fitViewport);
-      viewport?.removeEventListener("scroll", fitViewport);
       window.removeEventListener("keydown", escape);
       if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
     };
@@ -98,9 +86,9 @@ export default function HabitCheckTimer({ accountKey, habits, selected, onSelect
     writing.current = true;
     setSaving(true);
     setError("");
-    const stopped = { ...session, endedAt, requestId: session.requestId ?? crypto.randomUUID() };
-    persist(stopped);
     try {
+      const stopped = { ...session, endedAt, requestId: session.requestId ?? crypto.randomUUID() };
+      persist(stopped);
       await api("/api/life", {
         action: "check", id: stopped.habitId, date: stopped.date, done: true,
         durationSeconds: elapsed, _requestId: stopped.requestId,
@@ -125,7 +113,7 @@ export default function HabitCheckTimer({ accountKey, habits, selected, onSelect
     )}
     <span className="habit-timer-status" role="status">{status}</span>
     {selected && (
-      <div ref={overlay} className="v2-dialog-overlay habit-timer-overlay" onClick={() => !saving && onSelect(null)}>
+      <DialogLayer className="habit-timer-overlay" onClick={() => !saving && onSelect(null)}>
         <section className="v2-dialog habit-timer" role="dialog" aria-modal="true" aria-labelledby="habit-timer-title" onClick={event => event.stopPropagation()}>
           <button ref={closeButton} type="button" className="v2-icon dialog-close" disabled={saving} aria-label="关闭计时面板" onClick={() => onSelect(null)}><X size={20} /></button>
           <div className="habit-timer-body">
@@ -147,14 +135,14 @@ export default function HabitCheckTimer({ accountKey, habits, selected, onSelect
           </div>
           <div className="dialog-buttons habit-timer-actions">
             {session && progress ? <>
-              <button type="button" className="v2-secondary" disabled={saving} onClick={() => { persist(null); setError(""); }}>取消本次计时</button>
+              <button type="button" className="v2-secondary" disabled={saving} onClick={() => { persist(null); setError(""); onSelect(null); }}>取消本次计时</button>
               <button type="button" className="v2-primary" disabled={saving || !progress.ready || !activeHabit} onClick={() => void finish()}>
                 <Check size={17} /> {saving ? "正在保存…" : session.endedAt ? "重试打卡" : "结束并打卡"}
               </button>
             </> : <button type="submit" form="habit-timer-form" className="v2-primary full"><Timer size={17} /> 开始计时</button>}
           </div>
         </section>
-      </div>
+      </DialogLayer>
     )}
   </>;
 }

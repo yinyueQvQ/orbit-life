@@ -1,7 +1,7 @@
 'use client';
+import DialogLayer from "./dialog-layer";
 
 import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { createPortal } from 'react-dom';
 import { Clipboard, Pin, Plus, X } from 'lucide-react';
 import { api } from '../client/api.mjs';
 import { findMemos, memoCategories, memoLimits, memoSections } from '../shared/memos.mjs';
@@ -117,7 +117,7 @@ export default function MemoPanel({ memos, onChange }: { memos: Memo[]; onChange
   </div> : <div className="v2-card v2-empty">{memos.length ? '没有符合条件的备忘。' : '还没有备忘。先存一句想留下的话吧。'}</div>}
   {limit < visible.length && <button className="v2-secondary" onClick={() => setLimit(limit + pageSize)}>加载更多（剩余 {visible.length - limit} 条）</button>}
 
-  {dialog && createPortal(<div className="v2-dialog-overlay">
+  {dialog && <DialogLayer>
    <section className="v2-dialog" role="dialog" aria-modal="true" aria-labelledby="memo-dialog-title">
     <button type="button" className="v2-icon dialog-close" aria-label="关闭" disabled={busy} onClick={() => open(null)}><X size={20}/></button>
     <h2 id="memo-dialog-title">{dialog.type === 'delete' ? '删除这条备忘？' : dialog.memo ? '编辑备忘' : '新建备忘'}</h2>
@@ -136,6 +136,6 @@ export default function MemoPanel({ memos, onChange }: { memos: Memo[]; onChange
     </form>}
     {error && <p className="v2-error" role="alert">{error}</p>}
    </section>
-  </div>, document.body)}
+  </DialogLayer>}
  </div>;
 }

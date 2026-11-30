@@ -55,6 +55,9 @@ export default function NightSky() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const compact = window.matchMedia("(pointer: coarse)").matches;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const frameInterval = reducedMotion ? 200 : compact ? 48 : 24;
     let width = 0;
     let height = 0;
     let dpr = 1;
@@ -63,8 +66,7 @@ export default function NightSky() {
     const nebula = document.createElement("canvas");
 
     const makeStars = () => {
-      const count = Math.min(1300, Math.max(820, Math.round((width * height) / 1900)));
-      const band = width < 720 ? 14 : 22;
+      const count = compact ? 270 : Math.min(950, Math.max(380, Math.round((width * height) / 2200)));
       const list: Star[] = [];
       for (let i = 0; i < count; i++) {
         const inBand = Math.random() < 0.74;
@@ -125,7 +127,7 @@ export default function NightSky() {
       bandGlow.addColorStop(1, "rgba(8,16,48,0)");
       nctx.fillStyle = bandGlow;
       nctx.fillRect(0, 0, width, height);
-      for (let i = 0; i < 720; i++) {
+      for (let i = 0; i < (compact ? 150 : 450); i++) {
         const t = Math.random();
         const bx = t * width + gaussian() * width * 0.045;
         const by = height * (0.76 - 0.46 * t) + gaussian() * height * 0.14;
@@ -141,7 +143,7 @@ export default function NightSky() {
         nctx.arc(bx, by, r, 0, Math.PI * 2);
         nctx.fill();
       }
-      for (let i = 0; i < 120; i++) {
+      for (let i = 0; i < (compact ? 24 : 80); i++) {
         const bx = width * (0.56 + gaussian() * 0.07);
         const by = height * (0.4 + gaussian() * 0.08);
         const r = width * (0.025 + Math.random() * 0.09);
@@ -154,7 +156,7 @@ export default function NightSky() {
         nctx.fill();
       }
       nctx.globalCompositeOperation = "source-over";
-      for (let i = 0; i < 130; i++) {
+      for (let i = 0; i < (compact ? 24 : 80); i++) {
         const t = Math.random();
         const bx = t * width + gaussian() * width * 0.05;
         const by = height * (0.76 - 0.46 * t) + gaussian() * height * 0.09;
@@ -175,7 +177,8 @@ export default function NightSky() {
     };
 
     const resize = () => {
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(compact ? 1 : 1.5, window.devicePixelRatio || 1);
+      if (width === window.innerWidth && height === window.innerHeight) return;
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.floor(width * dpr);
@@ -200,12 +203,13 @@ export default function NightSky() {
     };
 
     const onPointer = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || reducedMotion) return;
       pointer.current.x = (event.clientX / width - 0.5) * 2;
       pointer.current.y = (event.clientY / height - 0.5) * 2;
     };
     const onClick = (event: MouseEvent) => {
       const el = event.target as HTMLElement;
-      if (el.closest("button,a,input,textarea,select,[role='button'],.sky-note,.alm-plate")) return;
+      if (el.closest("button,a,input,textarea,select,[role='button'],.sky-note,.alm-plate,.orbit-dialog-layer")) return;
       const mx = event.clientX;
       const my = event.clientY;
       let best: Star | null = null;
@@ -254,7 +258,9 @@ export default function NightSky() {
     };
 
     const frame = (now: number) => {
-      const delta = Math.min(48, now - last);
+      raf.current = requestAnimationFrame(frame);
+      if (document.hidden || now - last < frameInterval) return;
+      const delta = Math.min(frameInterval * 2, now - last);
       last = now;
       ctx.clearRect(0, 0, width, height);
       const px = pointer.current.x;
@@ -281,7 +287,7 @@ export default function NightSky() {
       rings.current = rings.current.filter((r) => now - r.born < 900);
 
       nextShooting -= delta;
-      if (nextShooting <= 0 && shooting.current.length < 2) {
+      if (!reducedMotion && nextShooting <= 0 && shooting.current.length < 2) {
         const fromLeft = Math.random() > 0.3;
         shooting.current.push({
           x: fromLeft ? width * (0.08 + Math.random() * 0.3) : width * (0.7 + Math.random() * 0.2),
@@ -310,7 +316,6 @@ export default function NightSky() {
         ctx.stroke();
       }
       shooting.current = shooting.current.filter((s) => now - s.born < s.life);
-      raf.current = requestAnimationFrame(frame);
     };
     raf.current = requestAnimationFrame(frame);
 

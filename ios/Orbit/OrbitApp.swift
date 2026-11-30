@@ -37,7 +37,7 @@ final class BundledAssets: NSObject, WKURLSchemeHandler {
         }
         let known = ["html": "text/html; charset=utf-8", "js": "text/javascript",
                      "mjs": "text/javascript", "css": "text/css", "wasm": "application/wasm",
-                     "woff2": "font/woff2", "svg": "image/svg+xml"]
+                     "woff2": "font/woff2", "svg": "image/svg+xml", "webp": "image/webp"]
         let type = known[file.pathExtension] ?? UTType(filenameExtension: file.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
         guard let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
             headerFields: ["Content-Type": type, "Access-Control-Allow-Origin": "*", "Content-Length": String(bytes.count)]) else {

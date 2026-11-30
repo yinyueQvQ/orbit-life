@@ -366,19 +366,9 @@ body::after {
 }
 
 /* ---------- Observatory ---------- */
-.alm-observatory-veil {
-  position: fixed;
-  inset: 0;
-  z-index: 78;
-  border: 0;
-  background: transparent;
-}
 .alm-observatory {
-  position: absolute;
-  top: calc(var(--alm-mast) + 8px);
-  right: clamp(16px, 3.2vw, 40px);
-  z-index: 80;
-  width: 460px;
+  position: relative;
+  width: min(100%, 460px);
   padding: 20px;
   border: 1px solid var(--alm-rule-strong);
   border-top: 3px solid var(--alm-copper);
@@ -1837,20 +1827,6 @@ body::after {
   .alm-content {
     padding: 22px 16px 96px;
   }
-  .alm-observatory {
-    position: fixed;
-    top: auto;
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
-    width: auto;
-    max-height: 82dvh;
-    overflow-y: auto;
-    animation: alm-sheet 0.28s ease both;
-  }
-  .alm-observatory-veil {
-    background: rgba(17, 21, 26, 0.42);
-  }
   .alm-observatory__grid {
     grid-template-columns: 1fr;
   }
@@ -2264,7 +2240,7 @@ body::after {
 
 /* sky plate */
 .sky-plate {
-  touch-action: none;
+  touch-action: pan-y pinch-zoom;
 }
 .sky-plate svg {
   width: 100% !important;
@@ -2733,13 +2709,6 @@ body::after {
 .habit-timer-resume { margin-bottom: 16px; min-height: 44px; }
 .habit-timer-status:not(:empty) { display: block; margin-bottom: 16px; color: var(--alm-ink-2); }
 .alm-habit .alm-habit-timer { display: flex; align-items: center; gap: 6px; min-height: 44px; }
-.v2-app .habit-timer-overlay {
-  top: var(--timer-viewport-top, 0px) !important;
-  bottom: auto !important;
-  height: var(--timer-viewport-height, 100dvh) !important;
-  padding-block: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom)) !important;
-  overflow: hidden !important;
-}
 .v2-app .habit-timer-overlay .habit-timer {
   display: flex;
   flex-direction: column;
@@ -2808,4 +2777,151 @@ body::after {
   :root[data-platform="android"] .alm-footer { display: none; }
   :root[data-platform="android"] .alm-content { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   :root[data-platform="android"] .alm-page-heading p { display: none; }
+}
+
+/* Keep overlays outside the scrolling route and fit them to the visible viewport. */
+html:has(.orbit-dialog-layer, .photo-viewer),
+html:has(.orbit-dialog-layer, .photo-viewer) body {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  scrollbar-gutter: stable;
+}
+.v2-app .orbit-dialog-layer {
+  inset: var(--dialog-top, 0px) 0 auto !important;
+  width: 100% !important;
+  height: var(--dialog-height, 100dvh) !important;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)) !important;
+  overflow: hidden !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.v2-app .orbit-dialog-layer > :is(.v2-dialog, .modal, .alm-observatory) {
+  min-height: 0;
+  max-height: 100% !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y pinch-zoom;
+}
+.v2-app .orbit-dialog-layer > .habit-timer { overflow: hidden !important; }
+.v2-app .habit-timer-body { padding-right: 52px; }
+.v2-app .planner-dialog .modal {
+  width: min(100%, 560px);
+  padding: 24px;
+  background: var(--alm-sheet);
+  color: var(--alm-ink);
+  border-color: var(--alm-rule-strong);
+}
+.v2-app .planner-dialog .modal :is(label, .muted) { color: var(--alm-ink-2); }
+.v2-app .planner-dialog .modal :is(input, select, textarea) {
+  background: var(--alm-paper);
+  border-color: var(--alm-rule-strong);
+  color: var(--alm-ink);
+  color-scheme: light dark;
+  font-size: 16px;
+}
+:root[data-theme="day"] .v2-app .planner-dialog .modal :is(input, select, textarea) { color-scheme: light; }
+:root[data-theme="night"] .v2-app .planner-dialog .modal :is(input, select, textarea) { color-scheme: dark; }
+
+.v2-app .observatory-layer { justify-content: flex-end !important; align-items: flex-start !important; }
+.alm-observatory { margin: var(--alm-mast) clamp(4px, 2vw, 30px) 0 0; }
+.v2-app .observatory-layer > .alm-observatory {
+  max-height: calc(100% - var(--alm-mast)) !important;
+}
+.alm-tool {
+  min-height: 38px;
+  color: var(--alm-ink);
+  background: var(--alm-sheet);
+  border-color: var(--alm-copper);
+  white-space: nowrap;
+}
+:root[data-theme="night"] .alm-tool {
+  color: #ffe3bd;
+  background: #192540;
+  border-color: #bd995f;
+}
+:root[data-theme="day"] .alm-app :is(.note-row .check-btn, .alm-note-row > .alm-check) {
+  border: 2px solid #74624e;
+  background-color: #fff9ed;
+}
+:root[data-theme="day"] .alm-app .note-row .check-btn.checked {
+  background-color: #315e50;
+  border-color: #315e50;
+  color: #fff;
+}
+
+.sky-plate { touch-action: pan-y pinch-zoom; }
+.sky-plate::before { display: none; }
+.sky-plate-map {
+  width: min(100%, 360px);
+  aspect-ratio: 1.12;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid #9a8055;
+  border-radius: 5px;
+  background: #070f1e;
+}
+.sky-plate-map img,
+.alm-module__art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sky-map-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-height: 36px;
+  padding: 4px 9px;
+  border: 1px solid #d1a66f;
+  border-radius: 24px;
+  background: #091326ed;
+  color: #fff1d9;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sky-map-node:hover, .sky-map-node:focus-visible { background: #704727; color: #fff; }
+.alm-hero .sky-plate figcaption { color: var(--alm-ink-2); text-align: center; }
+
+.module-overview { min-width: 0; }
+.module-overview--featured {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  overflow: hidden;
+  margin-bottom: 20px;
+  background: var(--alm-sheet);
+  border: 1px solid var(--alm-rule-strong);
+  border-radius: 4px;
+}
+.module-overview--featured .alm-module__art {
+  margin: 0 !important;
+  height: 100%;
+  min-height: 148px;
+  border-bottom: 0;
+}
+.alm-focus > .module-overview { grid-column: 1 / -1; }
+.module-chart { padding: 12px 0 2px; color: var(--alm-ink); }
+.module-overview--featured .module-chart { padding: 14px clamp(12px, 3vw, 28px); }
+.module-chart h3 { font-size: 13px; }
+.module-chart h3 small { font-weight: normal; color: var(--alm-ink-2); }
+.module-chart ul { list-style: none; display: grid; gap: 6px; margin: 8px 0 0; padding: 0; }
+.module-chart-week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.module-chart-week li { display: grid; grid-template-rows: auto 30px auto; gap: 3px; justify-items: center; }
+.module-chart-track { display: flex; overflow: hidden; border-radius: 4px; background: var(--alm-rule); }
+.module-chart-week .module-chart-track { align-items: flex-end; width: min(8px, 100%); }
+.module-chart-track i { background: linear-gradient(#b97c42, #d9ab72); display: block; }
+.module-chart-week .module-chart-track i { width: 100%; height: calc(100% * var(--module-ratio)); }
+.module-chart-value, .module-chart-label { font-size: 11px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.module-chart-label { color: var(--alm-ink-2); }
+.module-chart-pair li { display: grid; grid-template-columns: 3em minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.module-chart-pair .module-chart-label { grid-row: 1; grid-column: 1; }
+.module-chart-pair .module-chart-track { grid-row: 1; grid-column: 2; height: 8px; }
+.module-chart-pair .module-chart-value { grid-row: 1; grid-column: 3; }
+.module-chart-pair .module-chart-track i { width: calc(100% * var(--module-ratio)); }
+
+@media (max-width: 980px) {
+  .alm-masthead, .alm-mobile-nav { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .v2-app .observatory-layer { justify-content: center !important; align-items: flex-end !important; }
+  .alm-observatory { margin: 0; }
+  .v2-app .observatory-layer > .alm-observatory { max-height: min(100%, 74dvh) !important; }
+  .sky-map-node { min-height: 40px; }
+}
+@media (max-width: 550px) {
+  .module-overview--featured { grid-template-columns: 1fr; }
+  .module-overview--featured .alm-module__art { height: 136px; min-height: 0; }
 }
