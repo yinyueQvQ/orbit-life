@@ -9,6 +9,12 @@ const amount=(v,zero=false)=>Number.isSafeInteger(v)&&v>=(zero?0:1)&&v<=10000000
 const checkDuration=value=>Number.isSafeInteger(value)&&value>0?value:fail('打卡计时时长无效');
 const date=(v,optional=false)=>{if(!v&&optional)return '';if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)fail('日期无效');return v};
 const lookup=(list,id)=>list.find(x=>x.id===id)||fail('记录不存在');
+export function addFocusDuration(profile, seconds) {
+ const total = (profile.focusRemainderSeconds || 0) + seconds;
+ profile.focus += Math.floor(total / 60);
+ profile.focusRemainderSeconds = total % 60;
+}
+
 export const actions=['journal','updateJournal','deleteJournal','journalReport','deleteJournalReport','plan','deletePlan','habit','updateHabit','check','updateCheck','deleteCheck','deleteHabit','transaction','updateTransaction','deleteTransaction','budget','feed','focus','timerSettings','goal','updateGoal','deleteGoal','note','updateNote','deleteNote','forecast'];
 export function applyChange(previous,b,day=beijingDay()){
  const s=structuredClone(normalizeState(previous)),id=()=>crypto.randomUUID();
@@ -31,8 +37,13 @@ export function applyChange(previous,b,day=beijingDay()){
  case 'deleteTransaction':lookup(s.transactions,b.id);s.transactions=s.transactions.filter(x=>x.id!==b.id);break;
  case 'budget':s.profile.budget=amount(b.amount);break;
  case 'feed':if(s.profile.feeds>=s.checks.length)fail('能量不足，先完成一次打卡吧');s.profile.feeds++;break;
- case 'focus':if(!Number.isInteger(b.minutes)||b.minutes<1||b.minutes>720)fail('专注时长须为1到720分钟');if(b.sessionId&&s.focusSessions.some(x=>x.id===b.sessionId))break;s.profile.focus+=b.minutes;s.focusSessions.unshift({id:b.sessionId?text(b.sessionId,120):id(),minutes:b.minutes,label:b.label?text(b.label,120):'自由专注',noteId:typeof b.noteId==='string'&&s.notes.some(n=>n.id===b.noteId)?b.noteId:'',date:day,completedAt:new Date().toISOString()});break;
- case 'timerSettings':if(!Number.isInteger(b.minutes)||b.minutes<1||b.minutes>720||!Number.isInteger(b.breakMinutes)||b.breakMinutes<1||b.breakMinutes>120)fail('专注1到720分钟，休息1到120分钟');s.timerSettings={minutes:b.minutes,breakMinutes:b.breakMinutes};break;
+ case 'focus':{const seconds=b.durationSeconds;
+ if(seconds===undefined?(!Number.isInteger(b.minutes)||b.minutes<1||b.minutes>720):(!Number.isSafeInteger(seconds)||seconds<1||seconds>31536000))fail('专注时长无效');
+ if(b.sessionId&&s.focusSessions.some(x=>x.id===b.sessionId))break;
+ const duration=seconds??b.minutes*60;
+ addFocusDuration(s.profile,duration);
+ s.focusSessions.unshift({id:b.sessionId?text(b.sessionId,120):id(),minutes:Math.floor(duration/60),...(seconds===undefined?{}:{durationSeconds:seconds}),label:b.label?text(b.label,120):'自由专注',noteId:typeof b.noteId==='string'&&s.notes.some(n=>n.id===b.noteId)?b.noteId:'',date:day,completedAt:new Date().toISOString()});break;}
+ case 'timerSettings':if(!Number.isInteger(b.minutes)||b.minutes<1||b.minutes>1440||!Number.isInteger(b.breakMinutes)||b.breakMinutes<1||b.breakMinutes>120)fail('专注1到1440分钟，休息1到120分钟');s.timerSettings={minutes:b.minutes,breakMinutes:b.breakMinutes};break;
  case 'updateTransaction':{const old=lookup(s.transactions,b.id);const checked=applyChange(newState(),{...old,...b,action:'transaction'},day).transactions[0];Object.assign(old,checked,{id:old.id});break;}
  case 'goal':s.goals.push({id:id(),title:text(b.title,80),target:amount(b.target,true),saved:amount(b.saved||0,true),deadline:date(b.deadline,true),done:false});break;
  case 'updateGoal':{const g=lookup(s.goals,b.id);if(b.title!==undefined)g.title=text(b.title,80);if(b.target!==undefined)g.target=amount(b.target,true);if(b.saved!==undefined)g.saved=amount(b.saved,true);if(b.deadline!==undefined)g.deadline=date(b.deadline,true);if(b.done!==undefined){if(typeof b.done!=='boolean')fail('完成状态无效');g.done=b.done;}break;}
@@ -63,6 +74,19 @@ export function validateBackup(s){
  for(const g of s.goals){text(g.title,80);amount(g.target,true);amount(g.saved,true);date(g.deadline,true);if(typeof g.done!=='boolean')fail('目标格式无效');}
  for(const n of s.notes){text(n.title,120);if(typeof n.content!=='string'||n.content.length>2000||typeof n.done!=='boolean')fail('备忘格式无效');date(n.due,true);if(n.goalId&&!s.goals.some(g=>g.id===n.goalId))fail('备忘关联无效');}
  amount(s.profile.budget);for(const key of ['feeds','focus'])if(!Number.isSafeInteger(s.profile[key])||s.profile[key]<0)fail('伙伴数据无效');
+ if(s.profile.focusRemainderSeconds!==undefined&&(!Number.isInteger(s.profile.focusRemainderSeconds)||s.profile.focusRemainderSeconds<0||s.profile.focusRemainderSeconds>59))fail('专注累计时长无效');
+ if(s.focusSessions!==undefined){
+  if(!Array.isArray(s.focusSessions)||s.focusSessions.length>50000)fail('专注记录格式无效');
+  for(const item of s.focusSessions){
+   if(!item||typeof item.id!=='string'||!item.id||item.id.length>120||typeof item.label!=='string'||item.label.length>120)fail('专注记录格式无效');
+   date(item.date);
+   const seconds=item.durationSeconds;
+   const valid=seconds===undefined
+    ? Number.isInteger(item.minutes)&&item.minutes>=1&&item.minutes<=720
+    : Number.isSafeInteger(seconds)&&seconds>=1&&seconds<=31536000&&item.minutes===Math.floor(seconds/60);
+   if(!valid)fail('专注记录格式无效');
+  }
+ }
  for(const k of Object.keys(newState().forecast))amount(s.forecast[k],true);
  for(const m of s.messages)if(!m||!['user','assistant'].includes(m.role)||typeof m.content!=='string'||m.content.length>10000)fail('对话格式无效');
  return {...s,pending:[],messages:s.messages.slice(-60)};

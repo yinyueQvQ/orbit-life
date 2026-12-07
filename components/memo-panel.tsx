@@ -9,9 +9,9 @@ import './memo-panel.css';
 
 type Section = keyof typeof memoSections;
 const sectionTabs: (Section | '')[] = ['', ...Object.keys(memoSections) as Section[]];
-export type Memo = { id: string; title: string; content: string; section: Section; category: string; pinned: boolean; updatedAt: string };
+export type Memo = { id: string; title: string; content: string; section: Section; category: string; pinned: boolean; remindAt?: string; updatedAt: string };
 type Dialog = { type: 'edit'; memo?: Memo } | { type: 'delete'; memo: Memo };
-type MemoChange = { action: 'memo' | 'updateMemo' | 'deleteMemo'; id?: string; title?: string; content?: string; category?: string; section?: Section; pinned?: boolean };
+type MemoChange = { action: 'memo' | 'updateMemo' | 'deleteMemo'; id?: string; title?: string; content?: string; category?: string; section?: Section; pinned?: boolean; remindAt?: string };
 const pageSize = 48;
 
 async function copyText(value: string) {
@@ -83,7 +83,7 @@ export default function MemoPanel({ memos, onChange }: { memos: Memo[]; onChange
   if (!content.trim()) { setError('请填写备忘正文。'); return; }
   const id = dialog?.memo?.id;
   const retention = form.get('section') as Section;
-  void save({ action: id ? 'updateMemo' : 'memo', id, content, title: String(form.get('title') || ''), category: String(form.get('category')), section: retention, pinned: form.has('pinned') }, '已保存备忘。');
+  void save({ action: id ? 'updateMemo' : 'memo', id, content, title: String(form.get('title') || ''), category: String(form.get('category')), section: retention, pinned: form.has('pinned'), remindAt: String(form.get('remindAt') || '') }, '已保存备忘。');
  }
 
  return <div className="memo-space">
@@ -106,6 +106,7 @@ export default function MemoPanel({ memos, onChange }: { memos: Memo[]; onChange
    {visible.slice(0, limit).map(memo => <article className="v2-card memo-card" key={memo.id}>
     <div className="memo-row"><span className="v2-muted">{memoSections[memo.section]} · {memo.category}</span>{memo.pinned && <span className="memo-pin"><Pin size={14}/> 已置顶</span>}</div>
     {memo.title && <h2>{memo.title}</h2>}
+    {memo.remindAt && <time className="v2-muted">{memo.remindAt.replace('T', ' ')}（北京时间）提醒</time>}
     <p className="memo-content">{memo.content}</p>
     <div className="memo-actions">
      <button type="button" className="v2-secondary" onClick={async () => { setError(''); setStatus(''); try { await copyText(memo.content); setStatus('已复制正文。'); } catch { setError('无法自动复制，请选中正文后手动复制。'); } }}><Clipboard size={15}/> 复制</button>
@@ -131,6 +132,8 @@ export default function MemoPanel({ memos, onChange }: { memos: Memo[]; onChange
      </div>
      <label>标题（选填）<input name="title" defaultValue={dialog.memo?.title} maxLength={memoLimits.title}/></label>
      <label>正文<textarea name="content" rows={5} required maxLength={memoLimits.content} defaultValue={dialog.memo?.content} placeholder="例如：保持好奇，慢慢向前。"/></label>
+     <label>提醒时间（可选，北京时间）<input type="datetime-local" name="remindAt" defaultValue={dialog.memo?.remindAt || ''}/></label>
+     <p className="v2-muted">保存时间后，可在顶部铃铛开启本设备通知。</p>
      <label className="memo-pin-field"><input type="checkbox" name="pinned" defaultChecked={dialog.memo?.pinned} /> 置顶到首页</label>
      <button className="v2-primary" disabled={busy}>{busy ? '正在保存…' : '保存备忘'}</button>
     </form>}

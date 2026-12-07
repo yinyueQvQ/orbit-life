@@ -160,12 +160,13 @@ export default function Home() {
   }, [session]);
   useEffect(() => {
     const route = (e: any) => {
-      if (["notes", "documents", "today"].includes(e.detail))
+      if (["notes", "memos", "documents", "today"].includes(e.detail))
         setPage(e.detail);
     };
     window.addEventListener("orbit:navigate", route);
     const native = (window as any).OrbitNative;
-    if (native?.launchRoute?.() === "notes") setPage("notes");
+    const initialRoute = native?.launchRoute?.();
+    if (initialRoute === "notes" || initialRoute === "memos") setPage(initialRoute);
     return () => window.removeEventListener("orbit:navigate", route);
   }, []);
   useEffect(() => {

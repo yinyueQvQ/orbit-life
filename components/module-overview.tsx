@@ -19,7 +19,7 @@ type OverviewData = {
   transactions?: (Dated & { amount: number; kind: string })[];
   journal?: Dated[];
   notes?: { done: boolean }[];
-  focusSessions?: (Dated & { minutes: number })[];
+  focusSessions?: (Dated & { minutes: number; durationSeconds?: number })[];
 };
 
 function chartValues(kind: ModuleKind, data: OverviewData) {
@@ -41,7 +41,7 @@ function chartValues(kind: ModuleKind, data: OverviewData) {
   const activity = new Map<string, number>();
   if (kind === "focus") {
     for (const item of data.focusSessions ?? []) {
-      activity.set(item.date, (activity.get(item.date) ?? 0) + item.minutes);
+      activity.set(item.date, (activity.get(item.date) ?? 0) + (item.durationSeconds ?? item.minutes * 60) / 60);
     }
   } else {
     for (const item of (kind === "habits" ? data.checks : data.journal) ?? []) {

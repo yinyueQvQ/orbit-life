@@ -17,3 +17,16 @@ test('AI draft does not write workspace; malformed response and nonexistent sour
 test('reminders use Beijing time and remove completed/deleted tasks while respecting changed dates',()=>{
  let state=applyChange(newState(),{action:'plan',plan:localPlan(input),planId:'remind-plan'});const item=dueReminders(state,9)[0];assert.equal(item.at,Date.parse('2026-10-28T01:00:00Z'));const id=state.notes[0].id;state=applyChange(state,{action:'updateNote',id,due:'2026-10-30'});assert.equal(dueReminders(state,9).find(r=>r.recordId===id).date,'2026-10-30');state=applyChange(state,{action:'updateNote',id,done:true});assert(!dueReminders(state).some(r=>r.recordId===id));state=applyChange(state,{action:'deletePlan',id:'remind-plan'});assert.equal(dueReminders(state).length,0);assert.deepEqual(publicState({profile:{},notes:[]}).documentPlans,[]);
 });
+
+test('memo reminders use the selected Beijing minute and can be moved or cleared', () => {
+ const memo={action:'memo',content:'定时备忘',remindAt:'2026-12-10T18:35'};
+ let state=applyChange(newState(),memo);
+ const [reminder]=dueReminders(state);
+ assert.equal(reminder.kind,'memo');
+ assert.equal(reminder.at,Date.parse('2026-12-10T10:35:00Z'));
+ const change={action:'updateMemo',id:state.memos[0].id};
+ assert.throws(()=>applyChange(state,{...change,remindAt:'2026-02-30T18:35'}));
+ state=applyChange(state,{...change,remindAt:'2026-12-10T18:45'});
+ assert.notEqual(dueReminders(state)[0].key,reminder.key);
+ assert.deepEqual(dueReminders(applyChange(state,{...change,remindAt:''})),[]);
+});

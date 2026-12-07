@@ -24,3 +24,16 @@ test('timed check-ins retain duration through retries, editing and backups', () 
  assert.equal(edited.profile.focus,0);
  assert.throws(()=>applyChange(initial,{...action,durationSeconds:-1},day),/时长无效/);
 });
+
+test('second-precision focus is idempotent and carries partial minutes into totals', () => {
+ const first={action:'focus',sessionId:'seconds-1',durationSeconds:29};
+ let state=applyChange(newState(),first);
+ state=applyChange(state,first);
+ assert.equal(state.focusSessions.length,1);
+ assert.equal(state.focusSessions[0].durationSeconds,29);
+ assert.equal(state.profile.focus,0);
+ state=applyChange(state,{...first,sessionId:'seconds-2',durationSeconds:32});
+ assert.equal(state.profile.focus,1);
+ assert.equal(state.profile.focusRemainderSeconds,1);
+ assert.equal(validateBackup(state).focusSessions[0].durationSeconds,32);
+});

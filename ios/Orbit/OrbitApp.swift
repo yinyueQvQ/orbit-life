@@ -3,6 +3,7 @@ import UIKit
 import WebKit
 import Security
 import UniformTypeIdentifiers
+import UserNotifications
 
 @main
 struct OrbitApp: App {
@@ -78,7 +79,7 @@ final class OrbitMessageProxy: NSObject, WKScriptMessageHandlerWithReply {
 }
 
 final class OrbitController: UIViewController, WKNavigationDelegate, WKUIDelegate,
-    WKScriptMessageHandlerWithReply, UIDocumentPickerDelegate {
+    WKScriptMessageHandlerWithReply, UIDocumentPickerDelegate, UNUserNotificationCenterDelegate {
     typealias Reply = (Any?, String?) -> Void
     private let root = URL.applicationSupportDirectory.appendingPathComponent("Orbit", isDirectory: true)
     private let syncURL = "https://orbit-life-production.up.railway.app"
@@ -86,9 +87,14 @@ final class OrbitController: UIViewController, WKNavigationDelegate, WKUIDelegat
     private lazy var network = URLSession(configuration: .ephemeral, delegate: NoRedirects(), delegateQueue: nil)
     private var pendingFile: (kind: String, reply: Reply, temporary: URL?)?
 
+    private let reminderPrefix = "orbit.reminder."
+    private weak var orbitWebView: WKWebView?
+    private var reminderRoute: String?
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
+        UNUserNotificationCenter.current().delegate = self
         guard let assets = Bundle.main.url(forResource: "www", withExtension: nil),
               let scriptURL = Bundle.main.url(forResource: "Bridge", withExtension: "js"),
               let script = try? String(contentsOf: scriptURL, encoding: .utf8) else {
@@ -106,6 +112,7 @@ final class OrbitController: UIViewController, WKNavigationDelegate, WKUIDelegat
         config.userContentController.addScriptMessageHandler(OrbitMessageProxy(self), contentWorld: .page, name: "orbit")
         config.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let web = WKWebView(frame: .zero, configuration: config)
+        orbitWebView = web
         web.navigationDelegate = self
         web.uiDelegate = self
         web.translatesAutoresizingMaskIntoConstraints = false
@@ -117,6 +124,40 @@ final class OrbitController: UIViewController, WKNavigationDelegate, WKUIDelegat
         ])
         if let url = URL(string: "\(BundledAssets.scheme)://\(BundledAssets.host)/local.html") {
             web.load(URLRequest(url: url))
+        }
+    }
+
+    private func syncReminders(_ items: [[String: Any]]) async {
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests().filter { $0.identifier.hasPrefix(reminderPrefix) }
+        let now = Date().timeIntervalSince1970
+        let active = items.filter { ($0["at"] as? Double ?? 0) / 1000 > now }
+        let wanted = Set(active.compactMap { ($0["key"] as? String).map { reminderPrefix + $0 } })
+        center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { !wanted.contains($0) })
+        for item in active {
+            guard let key = item["key"] as? String, key.count <= 180,
+                  let title = item["title"] as? String, title.count <= 120,
+                  let millis = item["at"] as? Double, millis / 1000 > now else { continue }
+            let id = reminderPrefix + key
+            if pending.contains(where: { $0.identifier == id && $0.content.body == title &&
+                ($0.content.userInfo["at"] as? Double) == millis }) { continue }
+            let wait = millis / 1000 - Date().timeIntervalSince1970
+            guard wait > 0 else { continue }
+            let content = UNMutableNotificationContent()
+            content.title = "星历 · 到时提醒"
+            content.body = title
+            content.sound = .default
+            content.userInfo = ["at": millis, "route": (item["kind"] as? String) == "memo" ? "memos" : "notes"]
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, wait), repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let route = (response.notification.request.content.userInfo["route"] as? String) == "memos" ? "memos" : "notes"
+        reminderRoute = route
+        if let web = orbitWebView, !web.isLoading {
+            _ = try? await web.evaluateJavaScript("window.dispatchEvent(new CustomEvent('orbit:navigate',{detail:'\(route)'}))")
         }
     }
 
@@ -136,7 +177,26 @@ final class OrbitController: UIViewController, WKNavigationDelegate, WKUIDelegat
         }
         do {
             switch operation {
-            case "status": reply(["session": secret("session") != nil, "ai": secret("deepseek") != nil], nil)
+            case "status": reply(["session": secret("session") != nil, "ai": secret("deepseek") != nil, "route": reminderRoute ?? ""], nil)
+            case "notificationsAllowed":
+                Task { @MainActor in
+                    let settings = await UNUserNotificationCenter.current().notificationSettings()
+                    reply(settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional, nil)
+                }
+            case "enableNotifications":
+                Task { @MainActor in
+                    let allowed = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+                    reply(allowed, nil)
+                }
+            case "syncReminders":
+                guard let items = body["items"] as? [[String: Any]], items.count <= 64 else {
+                    reply(false, nil)
+                    return
+                }
+                Task { @MainActor in
+                    await syncReminders(items)
+                    reply(true, nil)
+                }
             case "clearSession": try setSecret("session", nil); reply(true, nil)
             case "configure": configure(reply)
             case "loadWorkspace": reply(try read(root.appendingPathComponent("workspace.json")) as Any? ?? NSNull(), nil)

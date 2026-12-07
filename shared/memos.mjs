@@ -2,13 +2,21 @@ export const memoSections = { urgent: '紧急事项', temporary: '临时', longT
 export const memoCategories = ['口号', '签名 / Sign', '灵感', '其他'];
 export const memoLimits = { title: 80, content: 4000, records: 5000 };
 
-function cleanMemo({ section, category, title, content, pinned }) {
+export function memoReminderTimestamp(value) {
+ if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return NaN;
+ const local = Date.parse(value + ':00Z');
+ if (!Number.isFinite(local) || new Date(local).toISOString().slice(0, 16) !== value) return NaN;
+ return local - 8 * 3600000;
+}
+
+function cleanMemo({ section, category, title, content, pinned, remindAt }) {
  if (typeof section !== 'string' || !Object.hasOwn(memoSections, section)) throw Error('备忘保留类型无效');
  if (!memoCategories.includes(category)) throw Error('备忘分类无效');
  if (typeof title !== 'string' || title.length > memoLimits.title) throw Error('备忘标题过长或无效');
  if (typeof content !== 'string' || !content.trim() || content.length > memoLimits.content) throw Error('请填写 1 至 4000 字的备忘正文');
  if (typeof pinned !== 'boolean') throw Error('备忘置顶状态无效');
- return { section, category, title: title.trim(), content, pinned };
+ if (remindAt !== undefined && remindAt !== '' && !Number.isFinite(memoReminderTimestamp(remindAt))) throw Error('请选择有效的备忘提醒时间');
+ return { section, category, title: title.trim(), content, pinned, ...(remindAt === undefined ? {} : { remindAt }) };
 }
 
 export function changeMemo(memos, change, now = new Date().toISOString()) {

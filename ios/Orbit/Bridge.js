@@ -2,6 +2,12 @@
   const call = (operation, payload = {}) => window.webkit.messageHandlers.orbit.postMessage({ operation, ...payload });
   let session = false;
   let ai = false;
+  let route = '';
+  let reminders = Promise.resolve();
+  function syncReminders(items) {
+    reminders = reminders.catch(() => {}).then(() => call('syncReminders', { items }));
+    return reminders;
+  }
   if (!crypto.randomUUID) {
     Object.defineProperty(crypto, 'randomUUID', { value() {
       const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -13,7 +19,11 @@
   }
   window.OrbitNative = {
     platform: 'ios',
-    async initialize() { ({ session, ai } = await call('status')); },
+    async initialize() { ({ session, ai, route } = await call('status')); },
+    launchRoute: () => route,
+    syncReminders: raw => { void syncReminders(JSON.parse(raw)).catch(() => {}); },
+    notificationsAllowed: () => call('notificationsAllowed'),
+    setRemindersEnabled: enabled => enabled ? call('enableNotifications') : syncReminders([]),
     hasSession: () => session,
     async clearSession() { await call('clearSession'); session = false; },
     configured: () => ai,
