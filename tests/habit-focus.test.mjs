@@ -37,3 +37,20 @@ test('second-precision focus is idempotent and carries partial minutes into tota
  assert.equal(state.profile.focusRemainderSeconds,1);
  assert.equal(validateBackup(state).focusSessions[0].durationSeconds,32);
 });
+
+test('paused habit time freezes and each saved round adds only once to a daily check', () => {
+ const timer={startedAt:1000,target:60,pausedAt:21500};
+ assert.deepEqual(habitTimerProgress(timer,121500),{elapsed:20,display:40,ready:false});
+ assert.deepEqual(habitTimerProgress({startedAt:101000,target:60},161000),{elapsed:60,display:0,ready:true});
+ assert.equal(habitTimerProgress({startedAt:1000,target:0,pausedAt:21500,endedAt:121500},200000).elapsed,20);
+ const day='2026-12-08';
+ let state=applyChange(newState(),{action:'habit',name:'阅读',goal:'读一页',category:'学习',icon:'📖'},day);
+ const check={action:'check',id:state.habits[0].id,date:day,done:true};
+ state=applyChange(state,{...check,durationSeconds:120},day);
+ const first={...check,durationSeconds:25,timerSessionId:'round-a'};
+ state=applyChange(state,first,day);
+ state=applyChange(state,{...check,durationSeconds:35,timerSessionId:'round-b'},day);
+ state=applyChange(state,first,day);
+ assert.equal(state.checks.length,1);
+ assert.equal(validateBackup(state).checks[0].durationSeconds,180);
+});

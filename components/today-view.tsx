@@ -251,9 +251,9 @@ export default function TodayView({
                     <span className="alm-habit__name">
                       {h.name}
                       <small>{h.category}</small>
-                      {!checked && <button type="button" className="alm-link alm-habit-timer" aria-label={h.name + "计时打卡"} onClick={() => onTimer(h)}>
-                        <Timer size={14} /> 计时打卡
-                      </button>}
+                      <button type="button" className="alm-link alm-habit-timer" aria-label={h.name + "计时打卡"} onClick={() => onTimer(h)}>
+                        <Timer size={14} /> {checked ? "再次计时" : "计时打卡"}
+                      </button>
                     </span>
                     <span className="alm-habit__streak">{total} 次</span>
                     <span className="alm-week">

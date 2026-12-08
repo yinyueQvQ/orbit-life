@@ -18,7 +18,7 @@ export function readHabitTimer(key) {
 }
 
 export function habitTimerProgress(timer, now) {
- const elapsed = Math.floor(Math.max(0, (timer.endedAt ?? now) - timer.startedAt) / 1000);
+ const elapsed = Math.floor(Math.max(0, (timer.pausedAt ?? timer.endedAt ?? now) - timer.startedAt) / 1000);
  return {
   elapsed: timer.target ? Math.min(elapsed, timer.target) : elapsed,
   display: timer.target ? Math.max(0, timer.target - elapsed) : elapsed,

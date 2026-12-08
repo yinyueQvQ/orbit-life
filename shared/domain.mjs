@@ -29,7 +29,17 @@ export function applyChange(previous,b,day=beijingDay()){
  case 'deletePlan':{lookup(s.documentPlans,b.id);const removed=new Set(s.notes.filter(n=>n.planId===b.id).map(n=>n.id));s.documentPlans=s.documentPlans.filter(p=>p.id!==b.id);s.notes=s.notes.filter(n=>n.planId!==b.id);s.focusSessions.forEach(f=>{if(removed.has(f.noteId))f.noteId=''});break;}
  case 'habit':{const h={id:id(),owner:'local-owner',name:text(b.name,80),goal:text(b.goal,80),category:['健康','学习','生活'].includes(b.category)?b.category:fail('分类无效'),icon:text(b.icon,10),created:day,days:[0,1,2,3,4,5,6],archived:false};if(b.days!==undefined){if(!Array.isArray(b.days)||!b.days.length||b.days.some(d=>!Number.isInteger(d)||d<0||d>6))fail('请选择有效的重复日');h.days=[...new Set(b.days)];}s.habits.push(h);break;}
  case 'updateHabit':{const h=lookup(s.habits,b.id);if(b.name!==undefined)h.name=text(b.name,80);if(b.goal!==undefined)h.goal=text(b.goal,80);if(b.category!==undefined)h.category=['健康','学习','生活'].includes(b.category)?b.category:fail('分类无效');if(b.icon!==undefined)h.icon=text(b.icon,10);if(b.days!==undefined){if(!Array.isArray(b.days)||!b.days.length||b.days.some(d=>!Number.isInteger(d)||d<0||d>6))fail('请选择有效的重复日');h.days=[...new Set(b.days)];}if(b.archived!==undefined){if(typeof b.archived!=='boolean')fail('归档状态无效');h.archived=b.archived;}break;}
- case 'check':{if(date(b.date)>day||typeof b.done!=='boolean')fail('日期或完成状态无效，不能记录未来');lookup(s.habits,b.id);const key=b.id+':'+b.date;const old=s.checks.find(c=>c.habit===b.id&&c.date===b.date);const duration=b.durationSeconds===undefined?old?.durationSeconds:checkDuration(b.durationSeconds);s.checks=s.checks.filter(c=>!(c.habit===b.id&&c.date===b.date));if(b.done)s.checks.push({id:old?.id||key,owner:'local-owner',habit:b.id,date:b.date,...(duration===undefined?{}:{durationSeconds:duration}),note:b.note===undefined?(old?.note||''):(b.note?text(b.note,500):'')});break;}
+ case 'check':{if(date(b.date)>day||typeof b.done!=='boolean')fail('日期或完成状态无效，不能记录未来');lookup(s.habits,b.id);const key=b.id+':'+b.date;const old=s.checks.find(c=>c.habit===b.id&&c.date===b.date);let duration=b.durationSeconds===undefined?old?.durationSeconds:checkDuration(b.durationSeconds);
+ const sessions=old?.timerSessionIds??[];
+ let timerSessionIds=old?.timerSessionIds;
+ if(b.timerSessionId!==undefined){
+  if(!b.done||b.durationSeconds===undefined)fail('计时打卡参数无效');
+  const sessionId=text(b.timerSessionId,120);
+  if(sessions.includes(sessionId))break;
+  duration=checkDuration((old?.durationSeconds??0)+b.durationSeconds);
+  timerSessionIds=[...sessions,sessionId];
+ }
+ s.checks=s.checks.filter(c=>!(c.habit===b.id&&c.date===b.date));if(b.done)s.checks.push({id:old?.id||key,owner:'local-owner',habit:b.id,date:b.date,...(duration===undefined?{}:{durationSeconds:duration}),...(timerSessionIds===undefined?{}:{timerSessionIds}),note:b.note===undefined?(old?.note||''):(b.note?text(b.note,500):'')});break;}
  case 'updateCheck':{const c=lookup(s.checks,b.id);if(b.date!==undefined){if(date(b.date)>day)fail('不能记录未来');if(s.checks.some(x=>x.id!==c.id&&x.habit===c.habit&&x.date===b.date))fail('该习惯在这天已经打卡');c.date=b.date;}if(b.note!==undefined)c.note=b.note?text(b.note,500):'';break;}
  case 'deleteCheck':lookup(s.checks,b.id);s.checks=s.checks.filter(x=>x.id!==b.id);break;
  case 'deleteHabit':lookup(s.habits,b.id);s.habits=s.habits.filter(x=>x.id!==b.id);s.checks=s.checks.filter(x=>x.habit!==b.id);break;
@@ -70,7 +80,8 @@ export function validateBackup(s){
  const ids=new Set();for(const name of ['habits','goals','notes','transactions'])for(const item of s[name]){if(!item||typeof item.id!=='string'||!item.id||item.id.length>120||ids.has(item.id))fail('备份记录ID无效');ids.add(item.id);}
  for(const h of s.habits){text(h.name,80);text(h.goal,80);text(h.icon,10);if(!['健康','学习','生活'].includes(h.category))fail('习惯分类无效');date(h.created);}
  for(const t of s.transactions){amount(t.amount);date(t.date);text(t.category,30);if(!['income','expense'].includes(t.kind)||typeof t.note!=='string'||t.note.length>120)fail('账目格式无效');}
- for(const c of s.checks){if(!c||!s.habits.some(h=>h.id===c.habit))fail('打卡关联无效');date(c.date);if(c.durationSeconds!==undefined)checkDuration(c.durationSeconds);}
+ for(const c of s.checks){if(!c||!s.habits.some(h=>h.id===c.habit))fail('打卡关联无效');date(c.date);if(c.durationSeconds!==undefined)checkDuration(c.durationSeconds);
+ if(c.timerSessionIds!==undefined&&(!Array.isArray(c.timerSessionIds)||c.timerSessionIds.some(id=>typeof id!=='string'||!id.trim()||id.length>120)))fail('打卡计时编号无效');}
  for(const g of s.goals){text(g.title,80);amount(g.target,true);amount(g.saved,true);date(g.deadline,true);if(typeof g.done!=='boolean')fail('目标格式无效');}
  for(const n of s.notes){text(n.title,120);if(typeof n.content!=='string'||n.content.length>2000||typeof n.done!=='boolean')fail('备忘格式无效');date(n.due,true);if(n.goalId&&!s.goals.some(g=>g.id===n.goalId))fail('备忘关联无效');}
  amount(s.profile.budget);for(const key of ['feeds','focus'])if(!Number.isSafeInteger(s.profile[key])||s.profile[key]<0)fail('伙伴数据无效');
