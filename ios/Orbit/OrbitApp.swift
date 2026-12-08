@@ -7,13 +7,25 @@ import UserNotifications
 
 @main
 struct OrbitApp: App {
+    @State private var colorScheme: ColorScheme = .light
+
     var body: some Scene {
-        WindowGroup { OrbitView() }
+        WindowGroup {
+            OrbitView { colorScheme = $0 ? .dark : .light }
+                .ignoresSafeArea(.container)
+                .preferredColorScheme(colorScheme)
+        }
     }
 }
 
 struct OrbitView: UIViewControllerRepresentable {
-    func makeUIViewController(context: Context) -> OrbitController { OrbitController() }
+    let onAppearanceChange: (Bool) -> Void
+
+    func makeUIViewController(context: Context) -> OrbitController {
+        let controller = OrbitController()
+        controller.onAppearanceChange = onAppearanceChange
+        return controller
+    }
     func updateUIViewController(_ controller: OrbitController, context: Context) {}
 }
 
@@ -90,10 +102,22 @@ final class OrbitController: UIViewController, WKNavigationDelegate, WKUIDelegat
     private let reminderPrefix = "orbit.reminder."
     private weak var orbitWebView: WKWebView?
     private var reminderRoute: String?
+    private let bottomSafeArea = UIView()
+    var onAppearanceChange: ((Bool) -> Void)?
+
+    private func applyAppearance(night: Bool) {
+        let paper = UIColor(red: 242 / 255, green: 237 / 255, blue: 225 / 255, alpha: 1)
+        view.backgroundColor = night ? UIColor(red: 11 / 255, green: 20 / 255, blue: 38 / 255, alpha: 1) : paper
+        bottomSafeArea.backgroundColor = night ? UIColor(red: 17 / 255, green: 21 / 255, blue: 26 / 255, alpha: 1) : paper
+        onAppearanceChange?(night)
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = UIColor(red: 242 / 255, green: 237 / 255, blue: 225 / 255, alpha: 1)
+        bottomSafeArea.isUserInteractionEnabled = false
+        bottomSafeArea.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(bottomSafeArea)
         UNUserNotificationCenter.current().delegate = self
         guard let assets = Bundle.main.url(forResource: "www", withExtension: nil),
               let scriptURL = Bundle.main.url(forResource: "Bridge", withExtension: "js"),
@@ -119,6 +143,10 @@ final class OrbitController: UIViewController, WKNavigationDelegate, WKUIDelegat
         view.addSubview(web)
         let safe = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
+            bottomSafeArea.topAnchor.constraint(equalTo: safe.bottomAnchor),
+            bottomSafeArea.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            bottomSafeArea.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            bottomSafeArea.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             web.topAnchor.constraint(equalTo: safe.topAnchor), web.bottomAnchor.constraint(equalTo: safe.bottomAnchor),
             web.leadingAnchor.constraint(equalTo: safe.leadingAnchor), web.trailingAnchor.constraint(equalTo: safe.trailingAnchor)
         ])
@@ -197,6 +225,9 @@ final class OrbitController: UIViewController, WKNavigationDelegate, WKUIDelegat
                     await syncReminders(items)
                     reply(true, nil)
                 }
+            case "setAppearance":
+                applyAppearance(night: body["theme"] as? String == "night")
+                reply(true, nil)
             case "clearSession": try setSecret("session", nil); reply(true, nil)
             case "configure": configure(reply)
             case "loadWorkspace": reply(try read(root.appendingPathComponent("workspace.json")) as Any? ?? NSNull(), nil)

@@ -1179,6 +1179,9 @@ body::after {
   border-top: 1px solid var(--alm-rule-strong);
   backdrop-filter: blur(10px);
 }
+:root[data-platform="ios"] .alm-mobile-nav {
+  background: var(--alm-paper);
+}
 .alm-mobile-nav::before {
   content: "";
   position: absolute;

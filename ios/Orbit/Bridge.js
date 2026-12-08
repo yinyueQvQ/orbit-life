@@ -19,6 +19,7 @@
   }
   window.OrbitNative = {
     platform: 'ios',
+    setAppearance: theme => { void call('setAppearance', { theme }).catch(() => {}); },
     async initialize() { ({ session, ai, route } = await call('status')); },
     launchRoute: () => route,
     syncReminders: raw => { void syncReminders(JSON.parse(raw)).catch(() => {}); },
