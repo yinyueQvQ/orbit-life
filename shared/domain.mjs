@@ -55,6 +55,15 @@ export function applyChange(previous,b,day=beijingDay()){
  s.focusSessions.unshift({id:b.sessionId?text(b.sessionId,120):id(),minutes:Math.floor(duration/60),...(seconds===undefined?{}:{durationSeconds:seconds}),label:b.label?text(b.label,120):'自由专注',noteId:typeof b.noteId==='string'&&s.notes.some(n=>n.id===b.noteId)?b.noteId:'',date:day,completedAt:new Date().toISOString()});break;}
  case 'timerSettings':if(!Number.isInteger(b.minutes)||b.minutes<1||b.minutes>1440||!Number.isInteger(b.breakMinutes)||b.breakMinutes<1||b.breakMinutes>120)fail('专注1到1440分钟，休息1到120分钟');s.timerSettings={minutes:b.minutes,breakMinutes:b.breakMinutes};break;
  case 'updateTransaction':{const old=lookup(s.transactions,b.id);const checked=applyChange(newState(),{...old,...b,action:'transaction'},day).transactions[0];Object.assign(old,checked,{id:old.id});break;}
+ case 'goalGroup':{
+  if(!Array.isArray(b.steps)||!b.steps.length||b.steps.length>100)fail('每次可添加 1 至 100 个小目标');
+  if(s.notes.length+b.steps.length>50000)fail('待办数量已达上限');
+  const goal=b.id?lookup(s.goals,b.id):{id:id(),title:text(b.title,80),target:0,saved:0,deadline:date(b.deadline,true),done:false};
+  const steps=b.steps.map(title=>({id:id(),title:text(title,120),content:'',goalId:goal.id,due:'',done:false,created:day}));
+  if(!b.id)s.goals.unshift(goal);
+  s.notes.unshift(...steps);
+  break;
+ }
  case 'goal':s.goals.push({id:id(),title:text(b.title,80),target:amount(b.target,true),saved:amount(b.saved||0,true),deadline:date(b.deadline,true),done:false});break;
  case 'updateGoal':{const g=lookup(s.goals,b.id);if(b.title!==undefined)g.title=text(b.title,80);if(b.target!==undefined)g.target=amount(b.target,true);if(b.saved!==undefined)g.saved=amount(b.saved,true);if(b.deadline!==undefined)g.deadline=date(b.deadline,true);if(b.done!==undefined){if(typeof b.done!=='boolean')fail('完成状态无效');g.done=b.done;}break;}
  case 'deleteGoal':lookup(s.goals,b.id);s.goals=s.goals.filter(x=>x.id!==b.id);s.notes.forEach(n=>{if(n.goalId===b.id)n.goalId=''});s.documentPlans.forEach(p=>{if(p.goalId===b.id)p.goalId=''});break;

@@ -1,4 +1,4 @@
-import {mediaAPI,exportImages} from '../server/media.mjs';
+import {mediaAPI,exportImages,imageReferences,assertOwnedImages} from '../server/media.mjs';
 import {createAccountAPI,callDeepSeek} from '../server/accounts.mjs';
 import {accountSchema,nodeStore} from '../server/store.mjs';
 import {SYNC_URL} from '../shared/config.mjs';
@@ -31,7 +31,13 @@ if(!db.prepare('SELECT id FROM local_workspace WHERE id=1').get()){
  if(db.prepare("SELECT name FROM sqlite_master WHERE name='local_chat'").get())initial.messages=all('SELECT role,content,created FROM local_chat ORDER BY id');
  db.prepare('INSERT INTO local_workspace VALUES (1,?)').run(JSON.stringify(initial));
 }
-const workspace=createWorkspace({load:()=>JSON.parse(db.prepare('SELECT value FROM local_workspace WHERE id=1').get().value),save:s=>db.prepare('UPDATE local_workspace SET value=? WHERE id=1').run(JSON.stringify(s)),configured:hasKey,complete:async body=>{
+const workspace=createWorkspace({load:()=>JSON.parse(db.prepare('SELECT value FROM local_workspace WHERE id=1').get().value),save:async s=>{
+ const ids=new Set(imageReferences(s));
+ await assertOwnedImages(nodeStore(db),'local-guest',ids);
+ const previous=JSON.parse(db.prepare('SELECT value FROM local_workspace WHERE id=1').get().value);
+ db.prepare('UPDATE local_workspace SET value=? WHERE id=1').run(JSON.stringify(s));
+ for(const id of imageReferences(previous))if(!ids.has(id))db.prepare('DELETE FROM orbit_media WHERE owner=? AND id=?').run('local-guest',id);
+},configured:hasKey,complete:async body=>{
  const key=await readKey();if(!key)throw Error('请先配置密钥');
  try{const r=await fetch('https://api.deepseek.com/chat/completions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(45000),headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error(({401:'密钥无效，请重新配置',402:'DeepSeek余额不足',429:'请求繁忙，请稍后重试'})[r.status]||'DeepSeek暂时不可用');return await r.json();}catch(e){if(e.name==='TimeoutError'||e.name==='TypeError')throw Error('网络连接失败或超时');throw e;}
 }});
@@ -42,7 +48,7 @@ const readCookie=(req,name)=>req.headers.cookie?.split(';').map(x=>x.trim()).fin
 async function accounts(req,res,url){
  try{
  if(req.method!=='GET'&&req.headers.origin!=='http://'+host+':'+port)return json(res,403,{error:'无效请求来源'});
- let raw='';if(req.method==='POST')for await(const part of req){raw+=part;if(raw.length>2200000)return json(res,413,{error:'请求过长'});}
+ let raw='';if(req.method==='POST')req.setEncoding('utf8');if(req.method==='POST')for await(const part of req){raw+=part;if(raw.length>2200000)return json(res,413,{error:'请求过长'});}
  if(url.pathname==='/api/auth/guest'){res.setHeader('Set-Cookie',['orbit_cloud_session=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0','orbit_session=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0']);return json(res,200,{ok:true});}
  let body={};try{body=raw?JSON.parse(raw):{}}catch{return json(res,400,{error:'请求格式无效'})}
  const remoteToken=readCookie(req,'orbit_cloud_session'),useCloud=Boolean(remoteToken)||body.mode==='cloud';
@@ -53,7 +59,7 @@ async function accounts(req,res,url){
  let headers={'Content-Type':'application/json',Origin:new URL(useCloud?cloud:'http://'+host+':'+port).origin};
  let target=new URL(url.pathname,useCloud?cloud:'http://'+host+':'+port);
  if(useCloud){headers['X-Orbit-Client']='native';if(remoteToken)headers.Authorization='Bearer '+remoteToken;}else if(req.headers.cookie)headers.Cookie=req.headers.cookie;
- if((url.pathname.startsWith('/api/chat')||url.pathname==='/api/plans/draft'||url.pathname==='/api/journal/reflect')&&hasKey())headers['X-Orbit-AI-Key']=await readKey();
+ if((url.pathname.startsWith('/api/chat')||url.pathname==='/api/memos/analyze'||url.pathname==='/api/plans/draft'||url.pathname==='/api/journal/reflect')&&hasKey())headers['X-Orbit-AI-Key']=await readKey();
  let response;if(useCloud){response=await fetch(target,{method:req.method,headers,body:req.method==='POST'?raw:undefined,redirect:'error',signal:AbortSignal.timeout(180000)});}else{response=await accountAPI(new Request(target,{method:req.method,headers,body:req.method==='POST'?raw:undefined}));}
  let data;try{data=await response.json()}catch{return json(res,503,{error:response.status===403?'云端网关拒绝连接（403），尚未验证账号密码。本机数据保留。':'云端返回异常（'+response.status+'），请稍后重试。本机数据保留。'})}
  const cookies=[];if(useCloud&&data.token){cookies.push('orbit_cloud_session='+data.token+'; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000');cookies.push('orbit_session=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0');delete data.token;}

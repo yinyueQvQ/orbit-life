@@ -491,9 +491,9 @@ export default function Home() {
                 {page === "ledger" && (
                   <LedgerManager data={data} onChange={() => void reload()} />
                 )}
-                {page === "notes" && <Planner mode="notes" />}
+                {page === "notes" && <Planner s={data} mode="notes" />}
                 {page === "memos" && <MemoPanel memos={data.memos ?? []} onChange={reload} />}
-                {page === "forecast" && <Planner mode="forecast" />}
+                {page === "forecast" && <Planner s={data} mode="forecast" />}
                 {page === "calendar" && <CalendarView data={data} onNav={nav} />}
                 {page === "insights" && <Insights data={data} />}
                 {page === "pet" && (

@@ -78,3 +78,34 @@ test('urgent memos can be created, moved, filtered, and restored from backup', (
  assert.equal(moved.memos.find(memo => memo.id === initial.memos[0].id).section, 'urgent');
  assert.equal(findMemos(moved.memos, filter).length, 2);
 });
+
+test('bulk goals validate atomically, append and detach without losing tasks',()=>{
+ const initial=newState();
+ const group={action:'goalGroup',title:'旅行',steps:['买票','订房']};
+ for(const steps of [[],['一',' '],Array(101).fill('二'),['x'.repeat(121)]])
+  assert.throws(()=>applyChange(initial,{...group,steps}));
+ assert.equal(initial.goals.length,0);
+ const state=applyChange(initial,group);
+ const id=state.goals[0].id;
+ const updated=applyChange(state,{action:'goalGroup',id,steps:['出发']});
+ assert.equal(updated.goals.length,1);
+ assert.deepEqual(updated.notes.map(n=>n.title),['出发','买票','订房']);
+ assert.ok(applyChange(updated,{action:'deleteGoal',id}).notes.every(n=>!n.goalId));
+});
+test('attachment search, validation and explicit AI analysis exclude private memo body',async()=>{
+ const files=[{name:'文件.txt',size:6,parts:['file-'+crypto.randomUUID()]}];
+ const state=applyChange(newState(),{action:'memo',content:'不要上传',files});
+ assert.equal(findMemos(state.memos,{query:'文件'}).length,1);
+ assert.throws(()=>applyChange(state,{action:'memo',content:'',files:[{...files[0],parts:[]}]}));
+ let calls=0;
+ const handle=createWorkspace({load:()=>state,save:()=>assert.fail(),configured:()=>true,complete:async body=>{
+  calls++;
+  assert.equal(body.messages[1].content,'正文');
+  assert.ok(!JSON.stringify(body).includes('不要上传'));
+  assert.ok(!body.tools);
+  return {choices:[{message:{content:'摘要'}}]};
+ }});
+ assert.equal((await handle('/api/memos/analyze','POST',{text:'a'.repeat(30001)})).status,400);
+ assert.equal((await handle('/api/memos/analyze','POST',{text:'正文'})).data.summary,'摘要');
+ assert.equal(calls,1);
+});

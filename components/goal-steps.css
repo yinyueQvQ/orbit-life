@@ -1,0 +1,6 @@
+.planner .planner-top { flex-wrap: wrap; }
+.goal-steps { margin: .75rem 0; font-size: .9rem; }
+.goal-steps summary { cursor: pointer; padding-block: .35rem; }
+.goal-steps > div { display: flex; align-items: center; gap: .6rem; min-height: 40px; }
+.goal-steps input[type=checkbox] { width: 20px; height: 20px; flex: none; cursor: pointer; }
+.goal-steps button { text-align: left; overflow-wrap: anywhere; color: inherit; padding: .45rem 0; flex: 1; min-width: 0; }

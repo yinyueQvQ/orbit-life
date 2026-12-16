@@ -1,11 +1,11 @@
-import {validateImage,imageReferences} from '../server/media.mjs';
+import {validateMedia,imageReferences} from '../server/media.mjs';
 import {newState,validateBackup,normalizeState} from '../shared/domain.mjs';
 import {createWorkspace} from '../shared/workspace.mjs';
 export function installMobile(){
  const native=window.OrbitNative;if(!native)return;
  const waiting=new Map();let next=1,remoteMode=Boolean(native.hasSession?.());
  window.__orbitNativeResult=(id,data)=>{const p=waiting.get(id);if(!p)return;clearTimeout(p.timer);waiting.delete(id);data.error?p.reject(Error(data.error)):p.resolve(data);};
- const bridge=body=>new Promise((resolve,reject)=>{const id=String(next++),timer=setTimeout(()=>{waiting.delete(id);reject(Error('手机服务等待超时，请检查网络'));},['import','importPdf','importImage'].includes(body.type)?300000:180000);waiting.set(id,{resolve,reject,timer});native.request(id,JSON.stringify(body));});
+ const bridge=body=>new Promise((resolve,reject)=>{const id=String(next++),timer=setTimeout(()=>{waiting.delete(id);reject(Error('手机服务等待超时，请检查网络'));},['import','importPdf','importFile','importImage'].includes(body.type)?300000:180000);waiting.set(id,{resolve,reject,timer});native.request(id,JSON.stringify(body));});
  const storageKey='orbit.workspace.v1';
  async function guestLoad(){
   if(native.loadWorkspace){
@@ -44,7 +44,7 @@ export function installMobile(){
  if(url.pathname==='/api/auth/guest'){await native.clearSession?.();remoteMode=false;return response(200,{ok:true});}
  if(url.pathname==='/api/guest/state')return response(200,await guestLoad());
  if(url.pathname==='/api/guest/export')return response(200,await guestBackup());
- if(url.pathname.startsWith('/api/guest/media/')||(!remoteMode&&url.pathname.startsWith('/api/media'))){try{if(method==='POST'){const image=validateImage(body);if(!await native.saveGuestImage(JSON.stringify(image)))throw Error('图片保存失败');return response(200,{id:image.id,width:image.width,height:image.height});}const id=url.pathname.split('/').pop();if(method==='DELETE'){if(imageReferences(await guestLoad()).includes(id))return response(409,{error:'图片仍被使用'});await native.deleteGuestImage(id);return response(200,{ok:true});}const raw=await native.loadGuestImage(id);return raw?response(200,JSON.parse(raw)):response(404,{error:'本机图片不存在'});}catch(e){return response(400,{error:e.message})}}
+ if(url.pathname.startsWith('/api/guest/media/')||(!remoteMode&&url.pathname.startsWith('/api/media'))){try{if(method==='POST'){const image=validateMedia(body);if(!await native.saveGuestImage(JSON.stringify(image)))throw Error('图片保存失败');return response(200,{id:image.id,width:image.width,height:image.height});}const id=url.pathname.split('/').pop();if(method==='DELETE'){if(imageReferences(await guestLoad()).includes(id))return response(409,{error:'图片仍被使用'});await native.deleteGuestImage(id);return response(200,{ok:true});}const raw=await native.loadGuestImage(id);return raw?response(200,JSON.parse(raw)):response(404,{error:'本机图片不存在'});}catch(e){return response(400,{error:e.message})}}
 
  if(url.pathname.startsWith('/api/auth/')||remoteMode){
  if(url.pathname==='/api/auth/me'&&!remoteMode)return response(200,{user:null});
@@ -56,6 +56,8 @@ export function installMobile(){
  };
  const click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download&&this.href.startsWith('blob:')){original(this.href).then(r=>r.text()).then(content=>native.saveDocument(this.download,content));return;}click.call(this)};
  window.OrbitMobile={
+  pickFile:()=>bridge({type:'importFile'}),
+  saveFile:(name,base64)=>native.saveDocument(name,'orbit-binary:'+base64),
   pickImage:()=>bridge({type:'importImage'}),
   pickPdf:()=>bridge({type:'importPdf'}),
   backup:async()=>native.saveDocument('orbit-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(await guestBackup())),
@@ -67,9 +69,10 @@ export function installMobile(){
    if(JSON.stringify(state).length>2200000)throw Error('文字备份太大');
    await writeGuest(async()=>{
     for(const item of images){
-     const image=validateImage(item);
+     const image=validateMedia(item);
      if(!await native.saveGuestImage(JSON.stringify(image)))throw Error('图片恢复失败');
     }
+    for(const id of imageReferences(state))if(!await native.loadGuestImage(id))throw Error('备份缺少附件，未恢复');
     await guestSave(state);
    });
    window.dispatchEvent(new Event('orbit:changed'));

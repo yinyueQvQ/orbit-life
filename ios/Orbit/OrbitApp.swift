@@ -252,7 +252,7 @@ final class OrbitController: UIViewController, WKNavigationDelegate, WKUIDelegat
                 guard let request = body["request"] as? [String: Any], let kind = request["type"] as? String else {
                     throw OrbitFailure("请求格式无效")
                 }
-                if ["import", "importImage", "importPdf"].contains(kind) { try importFile(kind, reply) }
+                if ["import", "importImage", "importPdf", "importFile"].contains(kind) { try importFile(kind, reply) }
                 else { send(request, kind: kind, reply: reply) }
             default: throw OrbitFailure("不支持的操作")
             }
@@ -323,7 +323,7 @@ final class OrbitController: UIViewController, WKNavigationDelegate, WKUIDelegat
 
     private func importFile(_ kind: String, _ reply: @escaping Reply) throws {
         guard pendingFile == nil else { throw OrbitFailure("请先完成上一次文件选择") }
-        let types: [UTType] = kind == "importPdf" ? [.pdf] : kind == "importImage" ? [.image] : [.json]
+        let types: [UTType] = kind == "importFile" ? [.data] : kind == "importPdf" ? [.pdf] : kind == "importImage" ? [.image] : [.json]
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
         picker.delegate = self
         pendingFile = (kind, reply, nil)
@@ -333,11 +333,19 @@ final class OrbitController: UIViewController, WKNavigationDelegate, WKUIDelegat
     private func exportFile(_ body: [String: Any], _ reply: @escaping Reply) throws {
         guard pendingFile == nil else { throw OrbitFailure("请先完成上一次文件选择") }
         let raw = body["name"] as? String ?? "orbit-backup.json"
-        let name = raw.replacingOccurrences(of: #"[^a-zA-Z0-9._-]"#, with: "_", options: .regularExpression)
+        let name = raw.replacingOccurrences(of: #"[^\p{L}\p{N} ._-]"#, with: "_", options: .regularExpression)
         guard !name.isEmpty, name != ".", name != ".." else { throw OrbitFailure("文件名无效") }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let file = folder.appendingPathComponent(name)
-        try save(body["value"], to: file, limit: 33_554_432)
+        if let value = body["value"] as? String, value.hasPrefix("orbit-binary:") {
+            guard let data = Data(base64Encoded: String(value.dropFirst(13))), data.count <= 8_388_608 else {
+                throw OrbitFailure("附件格式无效")
+            }
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        } else {
+            try save(body["value"], to: file, limit: 33_554_432)
+        }
         let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
         picker.delegate = self
         pendingFile = ("export", reply, folder)
@@ -406,10 +414,10 @@ final class OrbitController: UIViewController, WKNavigationDelegate, WKUIDelegat
             "/api/auth/me", "/api/auth/register", "/api/auth/login", "/api/auth/recover", "/api/auth/logout",
             "/api/auth/password", "/api/life", "/api/chat", "/api/chat/actions", "/api/account/export",
             "/api/account/import", "/api/account/migrate", "/api/account/state", "/api/account/ai",
-            "/api/plans/draft", "/api/journal/reflect", "/api/media"
+            "/api/memos/analyze", "/api/plans/draft", "/api/journal/reflect", "/api/media"
         ]
         let aiRequest = kind == "complete"
-        let needsAI = aiRequest || path.hasPrefix("/api/chat") || path == "/api/plans/draft" || path == "/api/journal/reflect"
+        let needsAI = aiRequest || path.hasPrefix("/api/chat") || path == "/api/memos/analyze" || path == "/api/plans/draft" || path == "/api/journal/reflect"
         let media = path.range(of: #"^/api/media/[-a-zA-Z0-9_]{8,80}$"#, options: .regularExpression) != nil
         guard aiRequest || (kind == "remote" && (remotePaths.contains(path) || media) && ["GET","POST","DELETE"].contains(method)),
               let url = URL(string: aiRequest ? "https://api.deepseek.com/chat/completions" : syncURL + path) else {
