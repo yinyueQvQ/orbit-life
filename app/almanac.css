@@ -2031,7 +2031,24 @@ body::after {
 .v2-app .planner .budget-track { background: var(--alm-rule-soft) !important; }
 .v2-app .planner .budget-track i { background: var(--alm-copper) !important; }
 .v2-app .planner .filters button { background: transparent !important; border: 1px solid var(--alm-rule) !important; color: var(--alm-ink-3) !important; border-radius: 2px !important; }
-.v2-app .planner .filters button[data-active="true"] { color: var(--alm-copper) !important; border-color: var(--alm-copper) !important; background: var(--alm-copper-soft) !important; }
+.goal-switch { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+.goal-type .form-grid:not([style]) { margin-top: 12px; }
+.planner-dialog .goal-switch button, .v2-app .planner .notes-panel .filters button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: 40px; padding: 6px 10px; font-size: 14px; white-space: nowrap;
+  color: var(--alm-ink-2) !important; border: 1px solid var(--alm-rule-strong) !important;
+  background: transparent !important; border-radius: 8px !important;
+}
+.planner-dialog .goal-switch button[aria-pressed="true"],
+.v2-app .planner .notes-panel .filters button[data-active="true"] {
+  background: var(--alm-ink) !important; color: var(--alm-sheet) !important;
+  border-color: var(--alm-ink) !important; font-weight: 700;
+}
+.v2-app .planner .notes-panel > .panel-top { flex-wrap: wrap; gap: 10px; }
+@media(max-width: 520px) {
+  .v2-app .planner .notes-panel .filters { display: grid; width: 100%; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .v2-app .planner .notes-panel .filters button { padding-inline: 2px; min-height: 44px; }
+}
 .v2-app .planner .primary { background: var(--alm-ink) !important; border-color: var(--alm-ink) !important; color: var(--alm-paper) !important; border-radius: 2px !important; }
 .v2-app .planner .outline { background: transparent !important; border: 1px solid var(--alm-rule-strong) !important; color: var(--alm-ink) !important; border-radius: 2px !important; }
 .v2-app .planner .text-btn, .v2-app .planner .icon-btn { color: var(--alm-ink-3) !important; }

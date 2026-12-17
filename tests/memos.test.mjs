@@ -109,3 +109,19 @@ test('attachment search, validation and explicit AI analysis exclude private mem
  assert.equal((await handle('/api/memos/analyze','POST',{text:'正文'})).data.summary,'摘要');
  assert.equal(calls,1);
 });
+
+test('goal groups default to ordinary and preserve savings on append',()=>{
+ const group={action:'goalGroup',title:'课程作业',steps:['预习']};
+ const ordinary=applyChange(newState(),group);
+ assert.equal(ordinary.goals[0].target,0);
+ const state=applyChange(newState(),{...group,title:'旅行',target:50000,saved:1250});
+ const id=state.goals[0].id;
+ const appended=applyChange(state,{...group,id,target:0,saved:0});
+ assert.equal(appended.goals[0].saved,1250);
+ assert.equal(appended.goals[0].target,50000);
+ const converted=applyChange(appended,{action:'updateGoal',id,target:0,saved:0});
+ assert.equal(converted.goals[0].target,0);
+ assert.equal(converted.goals[0].saved,0);
+ assert.equal(converted.notes.length,2);
+ assert.throws(()=>applyChange(newState(),{...group,target:-1}));
+});

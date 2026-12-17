@@ -58,7 +58,7 @@ export function applyChange(previous,b,day=beijingDay()){
  case 'goalGroup':{
   if(!Array.isArray(b.steps)||!b.steps.length||b.steps.length>100)fail('每次可添加 1 至 100 个小目标');
   if(s.notes.length+b.steps.length>50000)fail('待办数量已达上限');
-  const goal=b.id?lookup(s.goals,b.id):{id:id(),title:text(b.title,80),target:0,saved:0,deadline:date(b.deadline,true),done:false};
+  const goal=b.id?lookup(s.goals,b.id):{id:id(),title:text(b.title,80),target:amount(b.target??0,true),saved:amount(b.saved??0,true),deadline:date(b.deadline,true),done:false};
   const steps=b.steps.map(title=>({id:id(),title:text(title,120),content:'',goalId:goal.id,due:'',done:false,created:day}));
   if(!b.id)s.goals.unshift(goal);
   s.notes.unshift(...steps);
