@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { Bell, Timer } from "lucide-react";
+import { notesForDay } from "../shared/domain.mjs";
 import { findMemos } from "../shared/memos.mjs";
 import { api } from "../client/api.mjs";
 import SkyPlate from "./sky-plate";
@@ -74,7 +75,9 @@ export default function TodayView({
   const expense = monthTx
     .filter((t: any) => t.kind === "expense")
     .reduce((a: number, t: any) => a + t.amount, 0);
-  const pending = (data.notes || []).filter((n: any) => !n.done);
+  const openNotes = (data.notes || []).filter((n: any) => !n.done);
+  const currentDay = day();
+  const pending = [...notesForDay(openNotes, currentDay), ...openNotes.filter((n:any) => n.due !== currentDay)];
   const journal = data.journal || [];
   const latest = journal[0];
   const focus = data.profile?.focus || 0;
@@ -400,7 +403,7 @@ export default function TodayView({
                     <strong>{n.title}</strong>
                     <small>
                       {n.due ? n.due + " · " : ""}
-                      {n.goalId ? "关联目标" : "待办"}
+                      {n.startTime ? n.startTime + " – " + n.endTime : n.goalId ? "关联目标" : "待办"}
                     </small>
                   </div>
                   <span className="alm-tag">{n.due ? n.due.slice(5) : "待办"}</span>

@@ -4,3 +4,22 @@
 .goal-steps > div { display: flex; align-items: center; gap: .6rem; min-height: 40px; }
 .goal-steps input[type=checkbox] { width: 20px; height: 20px; flex: none; cursor: pointer; }
 .goal-steps button { text-align: left; overflow-wrap: anywhere; color: inherit; padding: .45rem 0; flex: 1; min-width: 0; }
+
+.daily-list { padding: clamp(14px, 3vw, 24px); margin-bottom: 18px; }
+.daily-head, .daily-head h2, .daily-controls, .daily-task {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.daily-head { justify-content: space-between; }
+.daily-controls { margin: 14px 0; }
+.daily-controls input { width: 9.5rem; min-width: 0; }
+.daily-controls .primary { margin-left: auto; }
+.daily-task { flex-wrap: nowrap; border-top: 1px solid #9097b433; padding: 10px 0; }
+.daily-task input { width: 20px; height: 20px; flex: none; cursor: pointer; }
+.daily-title { text-align: left; color: inherit; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.daily-title small { display: block; font-variant-numeric: tabular-nums; opacity: .75; }
+.daily-title s { opacity: .6; }
+.daily-times { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.daily-times input, .daily-times label { min-width: 0; max-width: 100%; }
+@media (max-width: 560px) {
+  .daily-controls .primary { width: 100%; justify-content: center; }
+}
