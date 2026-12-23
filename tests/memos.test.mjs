@@ -125,3 +125,20 @@ test('goal groups default to ordinary and preserve savings on append',()=>{
  assert.equal(converted.notes.length,2);
  assert.throws(()=>applyChange(newState(),{...group,target:-1}));
 });
+
+test('completed step keeps its own photos and summary across reopening and backup', async()=>{
+ const {imageReferences}=await import('../server/media.mjs');
+ let s=applyChange(newState(),{action:'goalGroup',title:'Group',steps:['Step']});
+ const id=s.notes[0].id;
+ const change={action:'updateNote',id,completion:' Done ',completionImages:['photo_123']};
+ assert.throws(()=>applyChange(s,change));
+ s=applyChange(s,{...change,done:true});
+ assert.equal(s.notes[0].completion,'Done');
+ assert.equal(s.notes[0].content,'');
+ validateBackup(s);
+ assert.deepEqual(imageReferences(applyChange(s,{action:'updateNote',id,done:false})),['photo_123']);
+ assert.throws(()=>applyChange(s,{...change,completionImages:['../bad']}));
+ assert.throws(()=>applyChange(s,{...change,completionImages:Array(7).fill('photo_123')}));
+ assert.throws(()=>applyChange(s,{...change,completion:'a'.repeat(1001)}));
+ assert.deepEqual(imageReferences(applyChange(s,{...change,completion:'',completionImages:[]})),[]);
+});

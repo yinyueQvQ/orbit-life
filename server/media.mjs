@@ -7,7 +7,7 @@ export function validateMedia(input){
  return {id:input.id,dataUrl:input.dataUrl,width:0,height:0};
 }
 export const mediaSchema=`CREATE TABLE IF NOT EXISTS orbit_media (owner TEXT NOT NULL,id TEXT NOT NULL,data_url TEXT NOT NULL,width INTEGER NOT NULL,height INTEGER NOT NULL,created_at INTEGER NOT NULL,PRIMARY KEY(owner,id));`;
-export function imageReferences(state){return [...new Set([...(state.journal||[]).flatMap(e=>e.images||[]),...(state.memos||[]).flatMap(m=>(m.files||[]).flatMap(f=>f.parts))])];}
+export function imageReferences(state){return [...new Set([...(state.notes||[]).flatMap(n=>n.completionImages||[]),...(state.journal||[]).flatMap(e=>e.images||[]),...(state.memos||[]).flatMap(m=>(m.files||[]).flatMap(f=>f.parts))])];}
 export function validateImage(input){
  const id=input.id||crypto.randomUUID();if(typeof id!=='string'||!/^[-a-zA-Z0-9_]{8,80}$/.test(id))throw Error('图片编号无效');
  const match=typeof input.dataUrl==='string'&&input.dataUrl.match(/^data:image\/(jpeg|png|webp);base64,([a-zA-Z0-9+/]+=*)$/);if(!match||match[2].length>550000)throw Error('图片格式无效或超过400KB，请重新选择');

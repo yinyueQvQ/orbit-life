@@ -82,7 +82,14 @@ export function applyChange(previous,b,day=beijingDay()){
  case 'updateGoal':{const g=lookup(s.goals,b.id);if(b.title!==undefined)g.title=text(b.title,80);if(b.target!==undefined)g.target=amount(b.target,true);if(b.saved!==undefined)g.saved=amount(b.saved,true);if(b.deadline!==undefined)g.deadline=date(b.deadline,true);if(b.done!==undefined){if(typeof b.done!=='boolean')fail('完成状态无效');g.done=b.done;}break;}
  case 'deleteGoal':lookup(s.goals,b.id);s.goals=s.goals.filter(x=>x.id!==b.id);s.notes.forEach(n=>{if(n.goalId===b.id)n.goalId=''});s.documentPlans.forEach(p=>{if(p.goalId===b.id)p.goalId=''});break;
  case 'note':if(b.goalId)lookup(s.goals,b.goalId);s.notes.unshift({id:id(),title:text(b.title,120),content:b.content?text(b.content,2000):'',goalId:b.goalId||'',due:date(b.due,true),...timeRange(b),done:false,created:day});break;
- case 'updateNote':{const n=lookup(s.notes,b.id);if(b.minutes!==undefined){if(!Number.isInteger(b.minutes)||b.minutes<1||b.minutes>720)fail('预计时长须为1到720分钟');n.minutes=b.minutes;}if(b.title!==undefined)n.title=text(b.title,120);if(b.content!==undefined)n.content=b.content?text(b.content,2000):'';if(b.goalId!==undefined){if(b.goalId)lookup(s.goals,b.goalId);n.goalId=b.goalId;}if(b.due!==undefined)n.due=date(b.due,true);
+ case 'updateNote':{const n=lookup(s.notes,b.id);
+ if(b.completion!==undefined||b.completionImages!==undefined){
+  if(!(b.done??n.done))fail('请先完成小目标');
+  validateCompletion(b);
+  if(b.completion!==undefined)n.completion=b.completion.trim();
+  if(b.completionImages!==undefined)n.completionImages=[...new Set(b.completionImages)];
+ }
+ if(b.minutes!==undefined){if(!Number.isInteger(b.minutes)||b.minutes<1||b.minutes>720)fail('预计时长须为1到720分钟');n.minutes=b.minutes;}if(b.title!==undefined)n.title=text(b.title,120);if(b.content!==undefined)n.content=b.content?text(b.content,2000):'';if(b.goalId!==undefined){if(b.goalId)lookup(s.goals,b.goalId);n.goalId=b.goalId;}if(b.due!==undefined)n.due=date(b.due,true);
  if(b.startTime!==undefined || b.endTime!==undefined || b.due!==undefined){
   const range=timeRange({...n,...b,due:n.due});
   delete n.startTime; delete n.endTime;
@@ -112,7 +119,7 @@ export function validateBackup(s){
  for(const c of s.checks){if(!c||!s.habits.some(h=>h.id===c.habit))fail('打卡关联无效');date(c.date);if(c.durationSeconds!==undefined)checkDuration(c.durationSeconds);
  if(c.timerSessionIds!==undefined&&(!Array.isArray(c.timerSessionIds)||c.timerSessionIds.some(id=>typeof id!=='string'||!id.trim()||id.length>120)))fail('打卡计时编号无效');}
  for(const g of s.goals){text(g.title,80);amount(g.target,true);amount(g.saved,true);date(g.deadline,true);if(typeof g.done!=='boolean')fail('目标格式无效');}
- for(const n of s.notes){text(n.title,120);if(typeof n.content!=='string'||n.content.length>2000||typeof n.done!=='boolean')fail('备忘格式无效');date(n.due,true);timeRange(n);if(n.goalId&&!s.goals.some(g=>g.id===n.goalId))fail('备忘关联无效');}
+ for(const n of s.notes){validateCompletion(n);text(n.title,120);if(typeof n.content!=='string'||n.content.length>2000||typeof n.done!=='boolean')fail('备忘格式无效');date(n.due,true);timeRange(n);if(n.goalId&&!s.goals.some(g=>g.id===n.goalId))fail('备忘关联无效');}
  amount(s.profile.budget);for(const key of ['feeds','focus'])if(!Number.isSafeInteger(s.profile[key])||s.profile[key]<0)fail('伙伴数据无效');
  if(s.profile.focusRemainderSeconds!==undefined&&(!Number.isInteger(s.profile.focusRemainderSeconds)||s.profile.focusRemainderSeconds<0||s.profile.focusRemainderSeconds>59))fail('专注累计时长无效');
  if(s.focusSessions!==undefined){
@@ -133,3 +140,8 @@ export function validateBackup(s){
 }
 
 export function normalizeState(value={}){const base=newState();return {...base,...value,profile:{...base.profile,...value.profile},forecast:{...base.forecast,...value.forecast},timerSettings:{...base.timerSettings,...value.timerSettings},focusSessions:value.focusSessions||[],habits:(value.habits||[]).map(h=>({...h,days:h.days||[0,1,2,3,4,5,6],archived:Boolean(h.archived)})),checks:(value.checks||[]).map(c=>({...c,note:c.note||''}))};}
+
+function validateCompletion({completion,completionImages:ids}){
+ if(completion!==undefined&&(typeof completion!=='string'||completion.length>1000))fail('完成备注最多1000字');
+ if(ids!==undefined&&(!Array.isArray(ids)||ids.length>6||ids.some(id=>typeof id!=='string'||!/^[-a-zA-Z0-9_]{8,80}$/.test(id))))fail('完成备注最多6张有效图片');
+}

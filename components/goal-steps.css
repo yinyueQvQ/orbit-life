@@ -23,3 +23,11 @@
 @media (max-width: 560px) {
   .daily-controls .primary { width: 100%; justify-content: center; }
 }
+.goal-steps .step-record,.note-content .step-record {display:block;flex:none;color:var(--mint, #278575);font-size:.82rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.55rem .15rem}
+.completion-form {display:grid;gap:14px;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+.completion-form textarea {width:100%;padding:12px;border-radius:12px;border:1px solid #86999966;background:transparent;color:inherit;font:inherit}
+.completion-form input[hidden] {display:none}
+.completion-photos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.completion-photos .journal-gallery {grid-template-columns:1fr;margin:0}
+.completion-photos img {width:100%;height:110px;object-fit:cover;border-radius:10px}
+.completion-photos button {color:inherit;padding:.4rem 0}

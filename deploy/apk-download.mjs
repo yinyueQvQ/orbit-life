@@ -1,9 +1,9 @@
 import fs from 'node:fs/promises';import path from 'node:path';import {createHash} from 'node:crypto';import {APP_VERSION} from '../shared/config.mjs';
 // The standalone daily build is published as an immutable Git object.
 async function androidAsset(){
- if(APP_VERSION==='2.9.2')return {
-  url:'https://raw.githubusercontent.com/yinyueQvQ/orbit-life/693b62758a4f1e71dcec43d561a4f2eaa56e60a6/Orbit-Daily.apk',
-  size:38142071,digest:'sha256:60267bc92656469a59babb7e37a1c255b23500d731fd8dc606830eca297e3e24'
+ if(APP_VERSION==='2.9.3')return {
+  url:'https://raw.githubusercontent.com/yinyueQvQ/orbit-life/3a15b30e5ae81d405e8880e979e17784548c2c44/Orbit-Life-Android.apk',
+  size:38142047,digest:'sha256:24e5a38546f08c8424534484735a56d2402cae539c6204398a6ac36fc84bbfef'
  };
  const metadata=await fetch('https://api.github.com/repos/yinyueQvQ/orbit-life/releases/tags/v'+APP_VERSION,{headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(20000)});
  if(!metadata.ok)throw Error('新版安装包正在准备，请稍后重试');
