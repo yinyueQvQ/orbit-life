@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';import path from 'node:path';import {createHas
 // The standalone daily build is published as an immutable Git object.
 async function androidAsset(){
  if(APP_VERSION==='2.9.3')return {
-  url:'https://raw.githubusercontent.com/yinyueQvQ/orbit-life/3a15b30e5ae81d405e8880e979e17784548c2c44/Orbit-Life-Android.apk',
+  url:'https://raw.githubusercontent.com/yinyueQvQ/orbit-life/80a5e1cc62e36b1c0433bc5ba3917d51a0d9cf4b/Orbit-Life-Android.apk',
   size:38142047,digest:'sha256:24e5a38546f08c8424534484735a56d2402cae539c6204398a6ac36fc84bbfef'
  };
  const metadata=await fetch('https://api.github.com/repos/yinyueQvQ/orbit-life/releases/tags/v'+APP_VERSION,{headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(20000)});
